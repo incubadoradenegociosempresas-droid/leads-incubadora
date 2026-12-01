@@ -58,6 +58,15 @@ textarea{min-height:70px;resize:vertical}
 .hist{font-size:13px;color:var(--gris);line-height:1.6}
 #login{max-width:360px;margin:15vh auto;background:var(--fondo);padding:22px;border-radius:14px;border:1px solid var(--linea)}
 #login input{width:100%;margin:6px 0 12px;padding:10px;border:1px solid var(--linea);border-radius:10px}
+.br{display:grid;grid-template-columns:110px 1fr 54px;gap:8px;align-items:center;margin:6px 0;font-size:13px}
+.br-t{color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.br-c{position:relative;height:16px;background:var(--suave);border-radius:6px;overflow:hidden}
+.br-b{position:absolute;left:0;top:0;height:100%;border-radius:6px}
+.br-2{background:#4b5563;opacity:.55;height:5px;top:auto;bottom:0}
+.br-v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.br-v small{color:var(--gris);font-weight:400}
+.dec{border-top:1px solid var(--linea);padding:8px 0}.dec:first-of-type{border-top:0}
+.act{gap:8px;border-top:1px solid var(--linea);padding:6px 0}.act button{padding:6px 9px}
+details summary{cursor:pointer;font-size:14px}
 .mj-caja{background:var(--fondo);border:1px solid var(--linea);border-radius:12px;padding:12px;margin-bottom:10px}
 .mj-texto{white-space:pre-wrap;font-size:14px;line-height:1.5}
 .mj-regla{font-size:14px;line-height:1.45;margin:6px 0}
@@ -292,77 +301,75 @@ async function verChat(id) {
 const pct = (v) => v == null ? "—" : Number(v).toFixed(1) + "%";
 const ETAPA_TXT = { nuevo: "Nuevo", interesado: "Interesado", cotizado: "Cotizado", por_pagar: "Por pagar", pagado: "Pagado", postventa: "Postventa", perdido: "Perdido", descartado: "Descartado" };
 
+function barras(filas, opts) {
+  // filas: [{t: etiqueta, v: valor, v2?: comparación, color?}]
+  const max = Math.max(1, ...filas.map((f) => Math.max(Number(f.v) || 0, Number(f.v2) || 0)));
+  return filas.map((f) => `<div class="br">
+    <div class="br-t">${esc(f.t)}</div>
+    <div class="br-c"><div class="br-b" style="width:${(100 * (Number(f.v) || 0) / max).toFixed(1)}%;background:${f.color || "var(--azul)"}"></div>
+      ${f.v2 != null ? `<div class="br-b br-2" style="width:${(100 * (Number(f.v2) || 0) / max).toFixed(1)}%"></div>` : ""}</div>
+    <div class="br-v">${esc(f.v)}${f.v2 != null ? `<small> / ${esc(f.v2)}</small>` : ""}</div></div>`).join("");
+}
+function caja(titulo, cuerpo, nota) { return `<div class="mj-caja"><div class="sec-t" style="margin-top:0">${titulo}</div>${cuerpo}${nota ? `<div class="mj-meta" style="margin-top:6px">${nota}</div>` : ""}</div>`; }
+const OBJ = [["Precio", /precio|caro|costo|dinero|mensual|pagar/i], ["No entiende la diferencia", /diferencia|entiende|confund/i], ["Tiempo / después", /tiempo|ahorita|despu|luego|ocupad/i], ["Desconfianza", /confi|estafa|seguro|fraude|real/i], ["Dificultad técnica", /dif[ií]cil|t[eé]cnic|complic|configur/i]];
+
 function pintarMejora() {
-  if (!mejora) { $("lista").innerHTML = '<div class="vacio">Cargando reporte…</div>'; return; }
+  if (!mejora) { $("lista").innerHTML = '<div class="vacio">Cargando…</div>'; return; }
   if (mejora.error) { $("lista").innerHTML = `<div class="aviso err">${esc(mejora.error)}</div>`; return; }
-  const rep = mejora.reportes[0];
-  const ap = mejora.aprendizajes;
-  const pend = ap.filter((a) => a.estado === "para_jorge");
-  const activos = ap.filter((a) => a.estado === "activo");
-  const porImpl = ap.filter((a) => a.estado === "por_implementar");
-  const s = rep?.stats || {};
+  const rep = mejora.reportes[0], ap = mejora.aprendizajes, dg = mejora.diagnostico || [];
+  if (!rep) { $("lista").innerHTML = '<div class="vacio">Todavía no hay reportes. El equipo corre diario a las 7 am.</div>'; return; }
+  const s = rep.stats || {}, e = s.embudo_7d || {}, ea = s.embudo_7d_semana_anterior || {};
+  const pend = ap.filter((a) => a.estado === "para_jorge"), activos = ap.filter((a) => a.estado === "activo"), porImpl = ap.filter((a) => a.estado === "por_implementar");
   let h = "";
 
-  if (!rep) h += '<div class="vacio">Todavía no hay reportes. El equipo corre diario a las 7 am.</div>';
-  else {
-    h += `<div class="resumen" style="display:grid">
-      <div class="kpi"><b>${s.leads_nuevos ?? "—"}</b><span>Leads nuevos ayer</span></div>
-      <div class="kpi"><b>${s.nuevos_solo_1_mensaje ?? "—"}</b><span>Solo 1 mensaje</span></div>
-      <div class="kpi"><b>${s.ventas_dia ?? 0}</b><span>Ventas ayer</span></div>
-      <div class="kpi"><b>${mxn(rep.costo_usd)}</b><span>Costo del equipo</span></div></div>`;
-    h += `<div class="mj-caja"><div class="sec-t" style="margin-top:0">Resumen del ${esc(rep.fecha)}</div><div class="mj-texto">${esc(rep.resumen || "")}</div></div>`;
-  }
+  // 1. Decisiones (solo si hay)
+  if (pend.length) h += caja(`⚖️ Por decidir (${pend.length})`, pend.map((a) => `<div class="dec">
+      <details><summary>${esc(a.regla.length > 90 ? a.regla.slice(0, 90) + "…" : a.regla)}</summary><div class="mj-meta">${esc(a.regla)}${a.motivo ? "<br><b>Por qué:</b> " + esc(a.motivo) : ""}</div></details>
+      <div class="acc" style="margin-top:4px"><button data-dec="aprobar" data-id="${a.id}" style="background:var(--ok)">✅</button><button class="sec" data-dec="rechazar" data-id="${a.id}">❌</button></div></div>`).join(""));
 
-  h += `<div class="sec-t">⚖️ Necesitan tu decisión (${pend.length})</div>`;
-  h += pend.length ? pend.map((a) => `<div class="mj-caja">
-      <div class="fila"><span class="chip para_jorge">${a.tipo === "estructural" ? "Cambio estructural" : "Aprendizaje"}</span><span class="mj-meta">#${a.id}</span></div>
-      <div class="mj-regla">${esc(a.regla)}</div>
-      ${a.motivo ? `<div class="mj-meta"><b>Por qué:</b> ${esc(a.motivo)}</div>` : ""}
-      ${a.motivo_decision ? `<div class="mj-meta"><b>Juez:</b> ${esc(a.motivo_decision)}</div>` : ""}
-      ${a.evidencia ? `<div class="mj-meta"><b>Evidencia:</b> ${esc(a.evidencia)}</div>` : ""}
-      <div class="acc"><button data-dec="aprobar" data-id="${a.id}" style="background:var(--ok)">✅ ${a.tipo === "estructural" ? "Aprobar (Claude lo implementa)" : "Aprobar"}</button><button class="sec" data-dec="rechazar" data-id="${a.id}">❌ Rechazar</button></div>
-    </div>`).join("") : '<div class="mj-meta">Nada pendiente.</div>';
+  // 2. Embudo 7 días vs semana anterior
+  h += caja("Embudo 7 días <small>(azul: esta semana · gris: anterior)</small>", barras([
+    { t: "Leads", v: e.leads ?? 0, v2: ea.leads ?? 0 },
+    { t: "Conversaron", v: e.conversaron ?? 0, v2: ea.conversaron ?? 0 },
+    { t: "Cotizado", v: e.cotizado_o_mas ?? 0 },
+    { t: "Por pagar", v: e.por_pagar_o_mas ?? 0, v2: ea.por_pagar_o_mas ?? 0, color: "var(--alerta)" },
+    { t: "Pagaron", v: e.pagados ?? 0, v2: ea.pagados ?? 0, color: "var(--ok)" }
+  ]), `Conversión a pago: <b>${e.leads ? (100 * e.pagados / e.leads).toFixed(1) : 0}%</b> (antes ${ea.leads ? (100 * ea.pagados / ea.leads).toFixed(1) : 0}%) · Costo del equipo ayer ${mxn(rep.costo_usd)}`);
 
-  h += `<div class="sec-t">✅ Activos en Karina (${activos.length} de 12)</div>`;
-  h += activos.length ? activos.map((a) => {
-    const an = a.antes || {}, de = a.despues || {};
-    return `<div class="mj-caja">
-      <div class="fila"><span class="chip activo">Activo desde ${fecha(a.activado_at)}</span><span class="mj-meta">#${a.id} · ${a.decidido_por === "jorge" ? "lo aprobaste tú" : "lo aprobó el juez"}</span></div>
-      <div class="mj-regla">${esc(a.regla)}</div>
-      <div class="mj-meta mj-num">Antes (7 días): ${an.leads ?? "—"} leads · por pagar ${pct(an.por_pagar_pct)} · pagaron ${pct(an.pagados_pct)}<br>
-      Desde que se activó: ${de.leads ?? "—"} leads · por pagar ${pct(de.por_pagar_pct)} · pagaron ${pct(de.pagados_pct)}</div>
-      <div class="acc"><button class="sec" data-dec="quitar" data-id="${a.id}">🗑 Quitar de Karina</button></div>
-    </div>`;
-  }).join("") : '<div class="mj-meta">Ninguno activo.</div>';
+  // 3. Leads y ventas por día
+  const dias = mejora.reportes.slice(0, 7).reverse();
+  if (dias.length > 1) h += caja("Leads nuevos por día", barras(dias.map((r) => ({ t: r.fecha.slice(5), v: r.stats?.leads_nuevos ?? 0 }))));
 
-  if (porImpl.length) {
-    h += `<div class="sec-t">🛠 Aprobados por ti, por implementar (${porImpl.length})</div>`;
-    h += porImpl.map((a) => `<div class="mj-caja"><span class="chip por_implementar">#${a.id}</span><div class="mj-regla">${esc(a.regla)}</div><div class="mj-meta">Pídele a Claude: "implementa la #${a.id} del CRM".</div></div>`).join("");
-  }
+  // 4. Dónde se pierden (diagnóstico real)
+  const perd = dg.filter((d) => d.perdido), porEtapa = {};
+  perd.forEach((d) => porEtapa[d.etapa || "otro"] = (porEtapa[d.etapa || "otro"] || 0) + 1);
+  const unoSolo = s.nuevos_solo_1_mensaje ?? 0;
+  h += caja(`Dónde se perdieron ayer (${perd.length} de ${dg.length})`, barras([{ t: "Solo 1er mensaje", v: unoSolo, color: "var(--rojo)" }]
+    .concat(Object.entries(porEtapa).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ t: ETAPA_TXT[k] || k, v, color: "var(--rojo)" })))));
 
-  if (rep) {
-    const fugas = rep.fugas || [], alertas = (rep.alertas || []).filter(Boolean), errores = rep.errores || [];
-    if (fugas.length) h += `<div class="sec-t">🕳 Dónde se pierden los leads</div>` + fugas.map((f) => `<div class="mj-caja"><div class="fila"><b>${esc(f.etapa)}</b><span class="chip perdido">${esc(f.leads)} leads</span></div><div class="mj-meta">${esc(f.causa)}</div></div>`).join("");
-    if (errores.length) h += `<div class="sec-t">⚠️ Errores que más repite Karina</div>` + errores.map((e) => `<div class="mj-caja"><div class="fila"><span class="mj-regla">${esc(e.error)}</span><span class="chip">${esc(e.veces)}×</span></div></div>`).join("");
-    if (alertas.length) h += `<div class="sec-t">🚨 Alertas</div><div class="mj-caja mj-texto">${alertas.map((a) => "• " + esc(a)).join("\n")}</div>`;
-  }
+  // 5. Objeciones
+  const obj = {}; dg.forEach((d) => { if (!d.objecion) return; const c = (OBJ.find(([, re]) => re.test(d.objecion)) || ["Otra"])[0]; obj[c] = (obj[c] || 0) + 1; });
+  if (Object.keys(obj).length) h += caja("Objeciones", barras(Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([t, v]) => ({ t, v, color: "var(--alerta)" }))));
 
-  const dg = mejora.diagnostico || [];
-  if (dg.length) {
-    h += `<div class="sec-t">🔎 Diagnóstico por lead (${esc(dg[0].fecha)}) · vivos con más probabilidad primero</div>`;
-    h += dg.slice(0, 60).map((d) => {
-      const l = leads.find((x) => x.telefono === d.telefono);
-      return `<div class="card" ${l ? `data-diag="${l.id}"` : ""}>
-        <div class="fila"><span class="nom">${esc(l?.nombre || d.telefono)}</span><span class="chip ${d.perdido ? "perdido" : "caliente"}">${d.perdido ? "Perdido" : "Vivo"} · ${esc(d.prob)}%</span></div>
-        <div class="sub">${esc(d.telefono)} · ${esc(d.servicio || "")} · ${esc(ETAPA_TXT[d.etapa] || d.etapa || "")} · Karina ${esc(d.cal)}/10</div>
-        ${d.error ? `<div class="mj-meta"><b>Error:</b> ${esc(d.error)}</div>` : ""}
-        ${d.oportunidad ? `<div class="mj-meta"><b>Oportunidad:</b> ${esc(d.oportunidad)}</div>` : ""}
-      </div>`;
-    }).join("");
-  }
+  // 6. Errores de Karina
+  const err = (rep.errores || []).slice(0, 5);
+  if (err.length) h += caja("Errores que más repite Karina", barras(err.map((x) => ({ t: String(x.error).split(/[,(]/)[0].slice(0, 48), v: x.veces || 0, color: "var(--rojo)" }))));
 
-  const prev = mejora.reportes.slice(1);
-  if (prev.length) h += `<div class="sec-t">📅 Días anteriores</div>` + prev.map((r) => `<details class="mj-caja"><summary>${esc(r.fecha)} · ${mxn(r.costo_usd)}</summary><div class="mj-texto" style="margin-top:8px">${esc(r.resumen || "")}</div></details>`).join("");
+  // 7. Mejoras activas
+  h += caja(`✅ Mejoras activas (${activos.length}/12)`, activos.length ? activos.map((a) => {
+    const an = Number(a.antes?.pagados_pct || 0), de = Number(a.despues?.pagados_pct || 0), n = a.despues?.leads || 0;
+    const flecha = n < 20 ? "⏳" : de > an ? "⬆️" : de < an ? "⬇️" : "➡️";
+    return `<div class="fila act"><details style="flex:1"><summary>${flecha} ${esc(a.regla.slice(0, 70))}…</summary><div class="mj-meta">${esc(a.regla)}<br>Pagaron: ${pct(an)} antes → ${pct(de)} después (${n} leads)</div></details><button class="sec" data-dec="quitar" data-id="${a.id}" title="Quitar">🗑</button></div>`;
+  }).join("") : '<div class="mj-meta">Ninguna.</div>', "⏳ = menos de 20 leads, aún no se puede medir");
+  if (porImpl.length) h += caja(`🛠 Por implementar (${porImpl.length})`, porImpl.map((a) => `<div class="mj-meta">#${a.id} · ${esc(a.regla.slice(0, 90))}</div>`).join(""), "Pídeme: implementa la #número");
+
+  // 8. Texto, solo si lo abres
+  const alertas = (rep.alertas || []).filter(Boolean);
+  h += `<details class="mj-caja"><summary>📝 Resumen del juez${alertas.length ? ` · 🚨 ${alertas.length} alertas` : ""}</summary><div class="mj-texto" style="margin-top:8px">${esc(rep.resumen || "")}${alertas.length ? "\n\nAlertas:\n" + alertas.map((a) => "• " + esc(a)).join("\n") : ""}</div></details>`;
+  h += `<details class="mj-caja"><summary>🔎 Lead por lead (${dg.length})</summary>${dg.slice(0, 60).map((d) => {
+    const l = leads.find((x) => x.telefono === d.telefono);
+    return `<div class="card" ${l ? `data-diag="${l.id}"` : ""} style="margin-top:8px"><div class="fila"><span class="nom">${esc(l?.nombre || d.telefono)}</span><span class="chip ${d.perdido ? "perdido" : "caliente"}">${d.perdido ? "Perdido" : "Vivo"} · ${esc(d.prob)}%</span></div>${d.oportunidad ? `<div class="mj-meta">${esc(d.oportunidad)}</div>` : ""}</div>`;
+  }).join("")}</details>`;
 
   $("lista").innerHTML = h;
   document.querySelectorAll("[data-dec]").forEach((b) => b.onclick = () => decidirMejora(b.dataset.id, b.dataset.dec, b));
