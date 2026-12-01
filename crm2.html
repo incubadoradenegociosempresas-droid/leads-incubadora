@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CRM 2 · Incubadora</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--azul:#1f4e8c;--tinta:#1d2330;--gris:#6b7280;--linea:#e5e7eb;--suave:#f5f7fa;--ok:#15803d;--alerta:#b45309;--rojo:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:var(--tinta);background:var(--suave);font-size:15px;-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;background:var(--azul);color:#fff;touch-action:manipulation}
+button.sec{background:#fff;color:var(--tinta);border:1px solid var(--linea)}
+.oculto{display:none!important}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--linea);padding:10px 12px calc(0px) 12px;padding-top:max(10px,env(safe-area-inset-top))}
+h1{font-size:17px;margin:0 0 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;-webkit-overflow-scrolling:touch}
+.tab{white-space:nowrap;background:var(--suave);color:var(--tinta);border:1px solid var(--linea);padding:7px 12px;border-radius:20px;font-size:14px}
+.tab.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+main{padding:12px;max-width:900px;margin:0 auto}
+.resumen{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.kpi{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:10px}
+.kpi b{display:block;font-size:18px}
+.kpi span{font-size:12px;color:var(--gris)}
+.filtros{display:flex;gap:8px;margin-bottom:10px}
+.filtros input,.filtros select{flex:1;padding:9px;border:1px solid var(--linea);border-radius:10px;background:#fff;min-width:0}
+.card{background:#fff;border:1px solid var(--linea);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
+.fila{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.nom{font-weight:600}
+.sub{font-size:13px;color:var(--gris);margin-top:3px}
+.chip{font-size:12px;padding:3px 8px;border-radius:12px;background:var(--suave);border:1px solid var(--linea);white-space:nowrap}
+.chip.caliente{background:#fff4e5;border-color:#f6c27a}.chip.cerrado{background:#e8f7ee;border-color:#8fd3a8}.chip.no_interesado,.chip.perdido{background:#fdecec;border-color:#f3a9a9}
+.costo{font-size:13px;font-variant-numeric:tabular-nums}
+.vacio{text-align:center;color:var(--gris);padding:40px 10px}
+#detalle{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:10;display:flex;justify-content:flex-end}
+.panel{background:#fff;width:100%;max-width:560px;height:100%;overflow-y:auto;padding:14px 14px 40px;padding-top:max(14px,env(safe-area-inset-top))}
+.panel h2{font-size:18px;margin:4px 0 2px}
+.sec-t{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--gris);margin:18px 0 8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+label{font-size:13px;color:var(--gris);display:block}
+label input,label select,label textarea{display:block;width:100%;margin-top:3px;padding:9px;border:1px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+textarea{min-height:70px;resize:vertical}
+.cajacosto{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cajacosto div{background:var(--suave);border-radius:10px;padding:9px;text-align:center}
+.cajacosto b{display:block;font-size:17px}
+.cajacosto span{font-size:12px;color:var(--gris)}
+.chat{background:var(--suave);border-radius:10px;padding:10px;max-height:420px;overflow-y:auto}
+.msg{padding:8px 10px;border-radius:10px;margin:6px 0;white-space:pre-wrap;font-size:14px;max-width:88%}
+.msg.user{background:#fff;border:1px solid var(--linea)}
+.msg.assistant{background:#e7effa;margin-left:auto}
+.msg small{display:block;font-size:11px;color:var(--gris);margin-top:4px}
+.aviso{padding:9px 11px;border-radius:10px;margin-top:10px;font-size:14px}
+.aviso.ok{background:#e8f7ee;color:var(--ok)}.aviso.err{background:#fdecec;color:var(--rojo)}
+.hist{font-size:13px;color:var(--gris);line-height:1.6}
+#login{max-width:360px;margin:15vh auto;background:#fff;padding:22px;border-radius:14px;border:1px solid var(--linea)}
+#login input{width:100%;margin:6px 0 12px;padding:10px;border:1px solid var(--linea);border-radius:10px}
+@media(max-width:600px){.resumen{grid-template-columns:repeat(2,1fr)}}
+@media(hover:hover){.card:hover{border-color:var(--azul)}}
+</style>
+</head>
+<body>
+
+<section id="login" class="oculto">
+  <h1>CRM 2 · Incubadora</h1>
+  <label>Correo<input id="correo" type="email" autocomplete="username"></label>
+  <label>Contraseña<input id="pass" type="password" autocomplete="current-password"></label>
+  <button id="btnEntrar" style="width:100%">Entrar</button>
+  <div id="avisoLogin"></div>
+</section>
+
+<div id="app" class="oculto">
+  <header>
+    <div class="fila"><h1>CRM 2 · Leads por servicio</h1><button class="sec" id="btnRecargar" style="padding:6px 10px">↻</button></div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+  <main>
+    <div class="resumen" id="resumen"></div>
+    <div class="filtros">
+      <input id="buscar" placeholder="Buscar nombre o teléfono">
+      <select id="fEstado"></select>
+    </div>
+    <div id="lista"></div>
+  </main>
+</div>
+
+<div id="detalle" class="oculto"><div class="panel" id="panel"></div></div>
+
+<script>
+const sb = supabase.createClient("https://ytxnmscxyjttqftmznqj.supabase.co", "sb_publishable_T3LJo-8teMIkimAtHitGWA_XKjzDBP5");
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const SERVICIOS = [
+  ["manual", "📘 Manual"], ["autoservicio", "🤖 Agente autoservicio"], ["agente", "🧠 Agente a la medida"],
+  ["invitaciones", "💌 Invitaciones"], ["diplomado", "🎓 Diplomado"], ["otros", "📂 Otros"]
+];
+const ESTADOS = { nuevo: "Nuevo", respondio: "Respondió", en_seguimiento: "En seguimiento", caliente: "🔥 Caliente", escalado: "🔔 Quiere hablar contigo", cerrado: "✅ Cerrado (compró)", frio: "❄️ Frío", terminado: "🏁 Terminado", perdido: "Perdido", no_interesado: "🚫 No interesado" };
+const PIPELINE = ["Nuevo", "Interesado", "Cotizado", "Por pagar", "Pagado", "Postventa / soporte", "Perdido"];
+
+let leads = [], costos = {}, tc = 18.5, servicioActual = "manual";
+
+function servicioDe(l) {
+  const s = String(l.servicio_interes || "").toLowerCase();
+  for (const [k] of SERVICIOS) if (s === k) return k;
+  const t = String(l.anuncio_titulo || "").toLowerCase() + " " + String(l.producto_vendido || "").toLowerCase();
+  if (l.es_autoservicio || /autoservicio|arranque/.test(t)) return "autoservicio";
+  if (/invitaci/.test(t)) return "invitaciones";
+  if (/diplomado/.test(t)) return "diplomado";
+  if (/manual/.test(t)) return "manual";
+  if (/agente|crm|setup|alta/.test(t)) return "agente";
+  return "otros";
+}
+const mxn = (usd) => "$" + (Number(usd || 0) * tc).toFixed(2);
+const fecha = (d) => d ? new Date(d).toLocaleString("es-MX", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+
+async function iniciar() {
+  const { data } = await sb.auth.getSession();
+  if (!data.session) { $("login").classList.remove("oculto"); return; }
+  $("login").classList.add("oculto"); $("app").classList.remove("oculto");
+  await cargar();
+}
+$("btnEntrar").onclick = async () => {
+  const { error } = await sb.auth.signInWithPassword({ email: $("correo").value.trim(), password: $("pass").value });
+  if (error) $("avisoLogin").innerHTML = `<div class="aviso err">${esc(error.message)}</div>`; else iniciar();
+};
+$("btnRecargar").onclick = () => cargar();
+$("buscar").oninput = pintar; $("fEstado").onchange = pintar;
+
+async function cargar() {
+  $("lista").innerHTML = '<div class="vacio">Cargando…</div>';
+  const desde = new Date(Date.now() - 90 * 86400000).toISOString();
+  const campos = "id,nombre,telefono,estado,pipeline,servicio_interes,notas_crm,anuncio_titulo,es_autoservicio,fecha_registro,fecha_ultima_respuesta_cliente,fecha_ultimo_contacto,seguimiento_pausado,seguimientos_enviados,pago_confirmado,monto_pagado,producto_vendido,ultima_respuesta";
+  const [r1, r2, r3] = await Promise.all([
+    sb.from("leads_whatsapp").select(campos).eq("es_prueba", false).gte("fecha_registro", desde).order("fecha_ultima_respuesta_cliente", { ascending: false, nullsFirst: false }).limit(2000),
+    sb.from("crm2_costos_lead").select("lead_id,usd_antes_venta,usd_post_venta,llamadas_antes,llamadas_post").or("llamadas_antes.gt.0,llamadas_post.gt.0"),
+    sb.from("crm2_config").select("clave,valor")
+  ]);
+  if (r1.error) { $("lista").innerHTML = `<div class="aviso err">${esc(r1.error.message)}</div>`; return; }
+  leads = r1.data.map((l) => ({ ...l, _serv: servicioDe(l) }));
+  costos = {}; (r2.data || []).forEach((c) => costos[c.lead_id] = c);
+  (r3.data || []).forEach((c) => { if (c.clave === "tipo_cambio_mxn") tc = Number(c.valor); });
+  pintarTabs(); pintar();
+}
+
+function pintarTabs() {
+  $("tabs").innerHTML = SERVICIOS.map(([k, t]) => `<button class="tab ${k === servicioActual ? "on" : ""}" data-s="${k}">${t} (${leads.filter((l) => l._serv === k).length})</button>`).join("");
+  document.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { servicioActual = b.dataset.s; pintarTabs(); pintar(); });
+  $("fEstado").innerHTML = '<option value="">Todos los estatus</option>' + Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+}
+
+function pintar() {
+  const q = $("buscar").value.trim().toLowerCase(), fe = $("fEstado").value;
+  const del = leads.filter((l) => l._serv === servicioActual);
+  const vis = del.filter((l) => (!fe || l.estado === fe) && (!q || (String(l.nombre) + l.telefono).toLowerCase().includes(q)));
+  const vendidos = del.filter((l) => l.pago_confirmado);
+  const ingreso = vendidos.reduce((a, l) => a + Number(l.monto_pagado || 0), 0);
+  const ia = del.reduce((a, l) => a + Number(costos[l.id]?.usd_antes_venta || 0) + Number(costos[l.id]?.usd_post_venta || 0), 0);
+  $("resumen").innerHTML = `
+    <div class="kpi"><b>${del.length}</b><span>Leads (90 días)</span></div>
+    <div class="kpi"><b>${del.filter((l) => l.estado === "caliente").length}</b><span>🔥 Calientes</span></div>
+    <div class="kpi"><b>${vendidos.length} · $${ingreso.toLocaleString("es-MX")}</b><span>Ventas</span></div>
+    <div class="kpi"><b>${mxn(ia)}</b><span>Costo IA (desde 1-dic)</span></div>`;
+  $("lista").innerHTML = vis.length ? vis.slice(0, 300).map((l) => {
+    const c = costos[l.id];
+    return `<div class="card" data-id="${l.id}">
+      <div class="fila"><span class="nom">${esc(l.nombre || "Sin nombre")}</span><span class="chip ${esc(l.estado)}">${esc(ESTADOS[l.estado] || l.estado || "—")}</span></div>
+      <div class="fila sub"><span>${esc(l.telefono)} · ${esc(l.pipeline || "sin etapa")}</span><span>${fecha(l.fecha_ultima_respuesta_cliente || l.fecha_registro)}</span></div>
+      ${c ? `<div class="sub costo">IA: cerrar ${mxn(c.usd_antes_venta)}${Number(c.usd_post_venta) ? " · después de comprar " + mxn(c.usd_post_venta) : ""}</div>` : ""}
+    </div>`;
+  }).join("") : '<div class="vacio">Sin leads en este servicio.</div>';
+  document.querySelectorAll(".card").forEach((d) => d.onclick = () => abrir(d.dataset.id));
+}
+
+async function abrir(id) {
+  const l = leads.find((x) => x.id === id); if (!l) return;
+  const c = costos[id] || { usd_antes_venta: 0, usd_post_venta: 0, llamadas_antes: 0, llamadas_post: 0 };
+  $("detalle").classList.remove("oculto");
+  $("panel").innerHTML = `
+    <div class="fila"><button class="sec" id="btnCerrar">← Volver</button><a href="https://wa.me/${esc(l.telefono)}" target="_blank" rel="noopener"><button class="sec">WhatsApp</button></a></div>
+    <h2>${esc(l.nombre || "Sin nombre")}</h2>
+    <div class="sub">${esc(l.telefono)} · llegó ${fecha(l.fecha_registro)} · ${esc(l.anuncio_titulo || "sin anuncio")}</div>
+
+    <div class="sec-t">Lo que me ha costado (IA de Karina)</div>
+    <div class="cajacosto">
+      <div><b>${mxn(c.usd_antes_venta)}</b><span>Para cerrarlo<br>${c.llamadas_antes} respuestas</span></div>
+      <div><b>${mxn(c.usd_post_venta)}</b><span>Después de comprar<br>${c.llamadas_post} respuestas</span></div>
+      <div><b>${mxn(Number(c.usd_antes_venta) + Number(c.usd_post_venta))}</b><span>Total<br>${l.seguimientos_enviados || 0} seguimientos</span></div>
+    </div>
+
+    <div class="sec-t">Editar</div>
+    <div class="grid2">
+      <label>Nombre<input id="eNombre" value="${esc(l.nombre)}"></label>
+      <label>Servicio<select id="eServ">${SERVICIOS.map(([k, t]) => `<option value="${k}" ${l._serv === k ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label>Estatus<select id="eEstado">${Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}" ${l.estado === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <label>Pipeline<select id="ePipe"><option value="">—</option>${PIPELINE.map((p) => `<option ${l.pipeline === p ? "selected" : ""}>${p}</option>`).join("")}</select></label>
+    </div>
+    <label style="margin-top:8px">Seguimientos automáticos<select id="ePausa"><option value="false" ${!l.seguimiento_pausado ? "selected" : ""}>Activos</option><option value="true" ${l.seguimiento_pausado ? "selected" : ""}>Pausados</option></select></label>
+    <label style="margin-top:8px">Notas para Karina (las lee en su siguiente respuesta)<textarea id="eNotas">${esc(l.notas_crm || "")}</textarea></label>
+    <button id="btnGuardar" style="width:100%;margin-top:10px">Guardar cambios</button>
+
+    <div class="sec-t">Registrar venta</div>
+    ${l.pago_confirmado ? `<div class="aviso ok">✅ Ya compró: ${esc(l.producto_vendido || "")} $${esc(l.monto_pagado || "")}</div>` : `
+    <div class="grid2">
+      <label>Producto<input id="vProd" placeholder="Ej. Manual WhatsApp IA"></label>
+      <label>Monto (MXN)<input id="vMonto" type="number" inputmode="decimal"></label>
+    </div>
+    <button id="btnVenta" style="width:100%;margin-top:10px;background:var(--ok)">Registrar venta</button>
+    <div class="sub">Marca pagado, lo pasa a cerrado y pausa seguimientos. El manual por transferencia se sigue entregando con tu botón "Sí llegó".</div>`}
+    <div id="avisoDet"></div>
+
+    <div class="sec-t">Historial de cambios</div><div class="hist" id="hist">Cargando…</div>
+    <div class="sec-t">Conversación</div><div class="chat" id="chat">Cargando…</div>`;
+  $("btnCerrar").onclick = cerrar;
+  $("btnGuardar").onclick = () => guardar(l, {
+    nombre: $("eNombre").value.trim(), servicio_interes: $("eServ").value, estado: $("eEstado").value,
+    pipeline: $("ePipe").value, seguimiento_pausado: $("ePausa").value, notas_crm: $("eNotas").value.trim()
+  });
+  if ($("btnVenta")) $("btnVenta").onclick = () => {
+    const monto = Number($("vMonto").value), prod = $("vProd").value.trim();
+    if (!prod || !monto) return aviso("Pon producto y monto.", true);
+    guardar(l, { pago_confirmado: "true", producto_vendido: prod, monto_pagado: String(monto), pipeline: "Pagado" }, "Venta registrada a mano en CRM 2");
+  };
+  const [h, m] = await Promise.all([
+    sb.from("crm2_ediciones").select("creado,campo,antes,despues").eq("lead_id", id).order("creado", { ascending: false }).limit(30),
+    sb.from("conversaciones_whatsapp").select("rol,mensaje,created_at").eq("telefono", l.telefono).order("created_at").limit(200)
+  ]);
+  $("hist").innerHTML = (h.data || []).length ? h.data.map((e) => `${fecha(e.creado)} · <b>${esc(e.campo)}</b>: ${esc(e.antes ?? "—")} → ${esc(e.despues ?? "")}`).join("<br>") : "Sin cambios todavía.";
+  $("chat").innerHTML = (m.data || []).length ? m.data.map((x) => `<div class="msg ${x.rol === "user" ? "user" : "assistant"}">${esc(x.mensaje)}<small>${fecha(x.created_at)}</small></div>`).join("") : "Sin conversación.";
+  $("chat").scrollTop = $("chat").scrollHeight;
+}
+
+function aviso(t, err) { $("avisoDet").innerHTML = `<div class="aviso ${err ? "err" : "ok"}">${esc(t)}</div>`; }
+
+async function guardar(l, campos, nota) {
+  const cambios = {};
+  for (const [k, v] of Object.entries(campos)) {
+    const actual = k === "servicio_interes" ? (l.servicio_interes || l._serv) : l[k];
+    if (String(actual ?? "") !== String(v ?? "")) cambios[k] = v === "" ? null : v;
+  }
+  if (!Object.keys(cambios).length) return aviso("No hay cambios.");
+  const { error } = await sb.rpc("crm2_editar_lead", { p_lead: l.id, p_campos: cambios, p_nota: nota || null });
+  if (error) return aviso(error.message, true);
+  // Se vuelve a leer de la base para confirmar que el cambio quedó guardado de verdad.
+  const { data } = await sb.from("leads_whatsapp").select("*").eq("id", l.id).single();
+  Object.assign(l, data, { _serv: servicioDe(data) });
+  aviso("✅ Guardado. Karina ya lo toma en cuenta en su siguiente respuesta.");
+  pintarTabs(); pintar(); abrir(l.id);
+}
+
+function cerrar() { $("detalle").classList.add("oculto"); }
+$("detalle").addEventListener("click", (e) => { if (e.target.id === "detalle") cerrar(); });
+iniciar();
+</script>
+</body>
+</html>
