@@ -111,7 +111,7 @@ const PIPELINE = ["Nuevo (solo primer mensaje)", "Interesado", "Cotizado", "Por 
 let extra = {};
 const estadoVer = (l) => (l.estado === "respondio" && (extra[l.id]?.n_user ?? 2) <= 1) ? ["saludo", "📩 Solo primer mensaje"] : [l.estado, ESTADOS[l.estado] || l.estado || "—"];
 
-let leads = [], costos = {}, tc = 18.5, servicioActual = "manual";
+let leads = [], costos = {}, tc = 18.5, servicioActual = "mejora"; // 1-dic: Jorge usa este CRM para las mejoras de Karina; abre ahí
 
 function servicioDe(l) {
   const s = String(l.servicio_interes || "").toLowerCase();
@@ -164,8 +164,8 @@ async function cargar() {
 
 function pintarTabs() {
   const pend = mejora ? mejora.aprendizajes.filter((a) => a.estado === "para_jorge").length : 0;
-  $("tabs").innerHTML = SERVICIOS.map(([k, t]) => `<button class="tab ${k === servicioActual ? "on" : ""}" data-s="${k}">${t} (${leads.filter((l) => l._serv === k).length})</button>`).join("")
-    + `<button class="tab ${servicioActual === "mejora" ? "on" : ""}" data-s="mejora">📈 Mejora Karina${pend ? " (" + pend + " por decidir)" : ""}</button>`;
+  $("tabs").innerHTML = `<button class="tab ${servicioActual === "mejora" ? "on" : ""}" data-s="mejora">📈 Mejora Karina${pend ? " (" + pend + " por decidir)" : ""}</button>`
+    + SERVICIOS.map(([k, t]) => `<button class="tab ${k === servicioActual ? "on" : ""}" data-s="${k}">${t} (${leads.filter((l) => l._serv === k).length})</button>`).join("");
   document.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { servicioActual = b.dataset.s; pintarTabs(); pintar(); });
   $("fEstado").innerHTML = '<option value="">Todos los estatus</option>' + Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 }
