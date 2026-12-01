@@ -58,6 +58,13 @@ textarea{min-height:70px;resize:vertical}
 .hist{font-size:13px;color:var(--gris);line-height:1.6}
 #login{max-width:360px;margin:15vh auto;background:var(--fondo);padding:22px;border-radius:14px;border:1px solid var(--linea)}
 #login input{width:100%;margin:6px 0 12px;padding:10px;border:1px solid var(--linea);border-radius:10px}
+.mj-caja{background:var(--fondo);border:1px solid var(--linea);border-radius:12px;padding:12px;margin-bottom:10px}
+.mj-texto{white-space:pre-wrap;font-size:14px;line-height:1.5}
+.mj-regla{font-size:14px;line-height:1.45;margin:6px 0}
+.mj-meta{font-size:12px;color:var(--gris);line-height:1.5}
+.mj-num{font-variant-numeric:tabular-nums}
+.chip.activo{background:#0f2e1b;border-color:#15803d}.chip.para_jorge{background:#3a2a10;border-color:#a16207}.chip.por_implementar{background:#1e3a5f;border-color:var(--azul)}
+details.mj-caja summary{cursor:pointer;font-weight:600}
 @media(max-width:600px){.resumen{grid-template-columns:repeat(2,1fr)}}
 @media(hover:hover){.card:hover{border-color:var(--azul)}}
 </style>
@@ -98,6 +105,7 @@ const SERVICIOS = [
   ["manual", "📘 Manual"], ["autoservicio", "🤖 Agente autoservicio"], ["agente", "🧠 Agente a la medida"],
   ["invitaciones", "💌 Invitaciones"], ["diplomado", "🎓 Diplomado"], ["otros", "📂 Otros"]
 ];
+let mejora = null; // datos de la pestaña "Mejora Karina" (equipo de mejora continua, 7 am)
 const ESTADOS = { nuevo: "Nuevo", respondio: "Respondió", en_seguimiento: "En seguimiento", caliente: "🔥 Caliente", escalado: "🔔 Quiere hablar contigo", cerrado: "✅ Cerrado (compró)", frio: "❄️ Frío", terminado: "🏁 Terminado", perdido: "Perdido", no_interesado: "🚫 No interesado" };
 const PIPELINE = ["Nuevo (solo primer mensaje)", "Interesado", "Cotizado", "Por pagar", "Pagado", "Postventa / soporte", "Perdido"];
 let extra = {};
@@ -136,6 +144,10 @@ async function cargar() {
   $("lista").innerHTML = '<div class="vacio">Cargando…</div>';
   const desde = new Date(Date.now() - 90 * 86400000).toISOString();
   const campos = "id,nombre,telefono,estado,pipeline,pipeline_manual,servicio_interes,notas_crm,anuncio_titulo,es_autoservicio,fecha_registro,fecha_ultima_respuesta_cliente,fecha_ultimo_contacto,seguimiento_pausado,seguimientos_enviados,pago_confirmado,monto_pagado,producto_vendido,ultima_respuesta";
+  sb.rpc("crm2_mejora_datos", { p_dias: 14 }).then(({ data, error }) => {
+    mejora = error ? { error: error.message, reportes: [], aprendizajes: [], diagnostico: [] } : data;
+    pintarTabs(); if (servicioActual === "mejora") pintarMejora();
+  });
   const [r1, r2, r3, r4] = await Promise.all([
     sb.from("leads_whatsapp").select(campos).eq("es_prueba", false).gte("fecha_registro", desde).order("fecha_ultima_respuesta_cliente", { ascending: false, nullsFirst: false }).limit(2000),
     sb.from("crm2_costos_lead").select("lead_id,usd_antes_venta,usd_post_venta,llamadas_antes,llamadas_post").or("llamadas_antes.gt.0,llamadas_post.gt.0"),
@@ -151,12 +163,17 @@ async function cargar() {
 }
 
 function pintarTabs() {
-  $("tabs").innerHTML = SERVICIOS.map(([k, t]) => `<button class="tab ${k === servicioActual ? "on" : ""}" data-s="${k}">${t} (${leads.filter((l) => l._serv === k).length})</button>`).join("");
+  const pend = mejora ? mejora.aprendizajes.filter((a) => a.estado === "para_jorge").length : 0;
+  $("tabs").innerHTML = SERVICIOS.map(([k, t]) => `<button class="tab ${k === servicioActual ? "on" : ""}" data-s="${k}">${t} (${leads.filter((l) => l._serv === k).length})</button>`).join("")
+    + `<button class="tab ${servicioActual === "mejora" ? "on" : ""}" data-s="mejora">📈 Mejora Karina${pend ? " (" + pend + " por decidir)" : ""}</button>`;
   document.querySelectorAll("[data-s]").forEach((b) => b.onclick = () => { servicioActual = b.dataset.s; pintarTabs(); pintar(); });
   $("fEstado").innerHTML = '<option value="">Todos los estatus</option>' + Object.entries(ESTADOS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
 }
 
 function pintar() {
+  const esMejora = servicioActual === "mejora";
+  $("resumen").classList.toggle("oculto", esMejora); document.querySelector(".filtros").classList.toggle("oculto", esMejora);
+  if (esMejora) return pintarMejora();
   const q = $("buscar").value.trim().toLowerCase(), fe = $("fEstado").value;
   const del = leads.filter((l) => l._serv === servicioActual);
   const vis = del.filter((l) => (!fe || l.estado === fe) && (!q || (String(l.nombre) + l.telefono).toLowerCase().includes(q)));
@@ -269,6 +286,99 @@ async function verChat(id) {
   const { data } = await sb.from("conversaciones_whatsapp").select("rol,mensaje,created_at").eq("telefono", l.telefono).order("created_at").limit(300);
   $("chat").innerHTML = (data || []).length ? data.map((x) => `<div class="msg ${x.rol === "user" ? "user" : "assistant"}">${esc(x.mensaje)}<small>${fecha(x.created_at)}</small></div>`).join("") : "Sin conversación.";
   $("panel").scrollTop = $("panel").scrollHeight;
+}
+
+// ===== Pestaña "Mejora Karina": reporte diario del equipo de agentes (n8n, 7 am) =====
+const pct = (v) => v == null ? "—" : Number(v).toFixed(1) + "%";
+const ETAPA_TXT = { nuevo: "Nuevo", interesado: "Interesado", cotizado: "Cotizado", por_pagar: "Por pagar", pagado: "Pagado", postventa: "Postventa", perdido: "Perdido", descartado: "Descartado" };
+
+function pintarMejora() {
+  if (!mejora) { $("lista").innerHTML = '<div class="vacio">Cargando reporte…</div>'; return; }
+  if (mejora.error) { $("lista").innerHTML = `<div class="aviso err">${esc(mejora.error)}</div>`; return; }
+  const rep = mejora.reportes[0];
+  const ap = mejora.aprendizajes;
+  const pend = ap.filter((a) => a.estado === "para_jorge");
+  const activos = ap.filter((a) => a.estado === "activo");
+  const porImpl = ap.filter((a) => a.estado === "por_implementar");
+  const s = rep?.stats || {};
+  let h = "";
+
+  if (!rep) h += '<div class="vacio">Todavía no hay reportes. El equipo corre diario a las 7 am.</div>';
+  else {
+    h += `<div class="resumen" style="display:grid">
+      <div class="kpi"><b>${s.leads_nuevos ?? "—"}</b><span>Leads nuevos ayer</span></div>
+      <div class="kpi"><b>${s.nuevos_solo_1_mensaje ?? "—"}</b><span>Solo 1 mensaje</span></div>
+      <div class="kpi"><b>${s.ventas_dia ?? 0}</b><span>Ventas ayer</span></div>
+      <div class="kpi"><b>${mxn(rep.costo_usd)}</b><span>Costo del equipo</span></div></div>`;
+    h += `<div class="mj-caja"><div class="sec-t" style="margin-top:0">Resumen del ${esc(rep.fecha)}</div><div class="mj-texto">${esc(rep.resumen || "")}</div></div>`;
+  }
+
+  h += `<div class="sec-t">⚖️ Necesitan tu decisión (${pend.length})</div>`;
+  h += pend.length ? pend.map((a) => `<div class="mj-caja">
+      <div class="fila"><span class="chip para_jorge">${a.tipo === "estructural" ? "Cambio estructural" : "Aprendizaje"}</span><span class="mj-meta">#${a.id}</span></div>
+      <div class="mj-regla">${esc(a.regla)}</div>
+      ${a.motivo ? `<div class="mj-meta"><b>Por qué:</b> ${esc(a.motivo)}</div>` : ""}
+      ${a.motivo_decision ? `<div class="mj-meta"><b>Juez:</b> ${esc(a.motivo_decision)}</div>` : ""}
+      ${a.evidencia ? `<div class="mj-meta"><b>Evidencia:</b> ${esc(a.evidencia)}</div>` : ""}
+      <div class="acc"><button data-dec="aprobar" data-id="${a.id}" style="background:var(--ok)">✅ ${a.tipo === "estructural" ? "Aprobar (Claude lo implementa)" : "Aprobar"}</button><button class="sec" data-dec="rechazar" data-id="${a.id}">❌ Rechazar</button></div>
+    </div>`).join("") : '<div class="mj-meta">Nada pendiente.</div>';
+
+  h += `<div class="sec-t">✅ Activos en Karina (${activos.length} de 12)</div>`;
+  h += activos.length ? activos.map((a) => {
+    const an = a.antes || {}, de = a.despues || {};
+    return `<div class="mj-caja">
+      <div class="fila"><span class="chip activo">Activo desde ${fecha(a.activado_at)}</span><span class="mj-meta">#${a.id} · ${a.decidido_por === "jorge" ? "lo aprobaste tú" : "lo aprobó el juez"}</span></div>
+      <div class="mj-regla">${esc(a.regla)}</div>
+      <div class="mj-meta mj-num">Antes (7 días): ${an.leads ?? "—"} leads · por pagar ${pct(an.por_pagar_pct)} · pagaron ${pct(an.pagados_pct)}<br>
+      Desde que se activó: ${de.leads ?? "—"} leads · por pagar ${pct(de.por_pagar_pct)} · pagaron ${pct(de.pagados_pct)}</div>
+      <div class="acc"><button class="sec" data-dec="quitar" data-id="${a.id}">🗑 Quitar de Karina</button></div>
+    </div>`;
+  }).join("") : '<div class="mj-meta">Ninguno activo.</div>';
+
+  if (porImpl.length) {
+    h += `<div class="sec-t">🛠 Aprobados por ti, por implementar (${porImpl.length})</div>`;
+    h += porImpl.map((a) => `<div class="mj-caja"><span class="chip por_implementar">#${a.id}</span><div class="mj-regla">${esc(a.regla)}</div><div class="mj-meta">Pídele a Claude: "implementa la #${a.id} del CRM".</div></div>`).join("");
+  }
+
+  if (rep) {
+    const fugas = rep.fugas || [], alertas = (rep.alertas || []).filter(Boolean), errores = rep.errores || [];
+    if (fugas.length) h += `<div class="sec-t">🕳 Dónde se pierden los leads</div>` + fugas.map((f) => `<div class="mj-caja"><div class="fila"><b>${esc(f.etapa)}</b><span class="chip perdido">${esc(f.leads)} leads</span></div><div class="mj-meta">${esc(f.causa)}</div></div>`).join("");
+    if (errores.length) h += `<div class="sec-t">⚠️ Errores que más repite Karina</div>` + errores.map((e) => `<div class="mj-caja"><div class="fila"><span class="mj-regla">${esc(e.error)}</span><span class="chip">${esc(e.veces)}×</span></div></div>`).join("");
+    if (alertas.length) h += `<div class="sec-t">🚨 Alertas</div><div class="mj-caja mj-texto">${alertas.map((a) => "• " + esc(a)).join("\n")}</div>`;
+  }
+
+  const dg = mejora.diagnostico || [];
+  if (dg.length) {
+    h += `<div class="sec-t">🔎 Diagnóstico por lead (${esc(dg[0].fecha)}) · vivos con más probabilidad primero</div>`;
+    h += dg.slice(0, 60).map((d) => {
+      const l = leads.find((x) => x.telefono === d.telefono);
+      return `<div class="card" ${l ? `data-diag="${l.id}"` : ""}>
+        <div class="fila"><span class="nom">${esc(l?.nombre || d.telefono)}</span><span class="chip ${d.perdido ? "perdido" : "caliente"}">${d.perdido ? "Perdido" : "Vivo"} · ${esc(d.prob)}%</span></div>
+        <div class="sub">${esc(d.telefono)} · ${esc(d.servicio || "")} · ${esc(ETAPA_TXT[d.etapa] || d.etapa || "")} · Karina ${esc(d.cal)}/10</div>
+        ${d.error ? `<div class="mj-meta"><b>Error:</b> ${esc(d.error)}</div>` : ""}
+        ${d.oportunidad ? `<div class="mj-meta"><b>Oportunidad:</b> ${esc(d.oportunidad)}</div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
+  const prev = mejora.reportes.slice(1);
+  if (prev.length) h += `<div class="sec-t">📅 Días anteriores</div>` + prev.map((r) => `<details class="mj-caja"><summary>${esc(r.fecha)} · ${mxn(r.costo_usd)}</summary><div class="mj-texto" style="margin-top:8px">${esc(r.resumen || "")}</div></details>`).join("");
+
+  $("lista").innerHTML = h;
+  document.querySelectorAll("[data-dec]").forEach((b) => b.onclick = () => decidirMejora(b.dataset.id, b.dataset.dec, b));
+  document.querySelectorAll("[data-diag]").forEach((c) => c.onclick = () => verChat(c.dataset.diag));
+}
+
+async function decidirMejora(id, accion, boton) {
+  const txt = { aprobar: "¿Aprobar la #" + id + "?", rechazar: "¿Rechazar la #" + id + "?", quitar: "¿Quitar la #" + id + " de Karina?" }[accion];
+  if (!confirm(txt)) return;
+  boton.disabled = true; boton.textContent = "Guardando…";
+  const { error } = await sb.rpc("crm2_mejora_decidir", { p_id: Number(id), p_accion: accion });
+  if (error) { alert(error.message); boton.disabled = false; return; }
+  // Se relee de la base para confirmar que el cambio quedó guardado de verdad.
+  const { data } = await sb.rpc("crm2_mejora_datos", { p_dias: 14 });
+  if (data) mejora = data;
+  pintarTabs(); pintarMejora();
 }
 
 function cerrar() { $("detalle").classList.add("oculto"); }
