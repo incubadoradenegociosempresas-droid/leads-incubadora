@@ -114,7 +114,7 @@ const SERVICIOS = [
   ["manual", "📘 Manual"], ["autoservicio", "🤖 Agente autoservicio"], ["agente", "🧠 Agente a la medida"],
   ["invitaciones", "💌 Invitaciones"], ["diplomado", "🎓 Diplomado"], ["otros", "📂 Otros"]
 ];
-let mejora = null; // datos de la pestaña "Mejora Karina" (equipo de mejora continua, 7 am)
+let mejora = null, estadoMejora = null; // datos de la pestaña "Mejora Karina" (equipo de mejora continua, 7 am)
 const ESTADOS = { nuevo: "Nuevo", respondio: "Respondió", en_seguimiento: "En seguimiento", caliente: "🔥 Caliente", escalado: "🔔 Quiere hablar contigo", cerrado: "✅ Cerrado (compró)", frio: "❄️ Frío", terminado: "🏁 Terminado", perdido: "Perdido", no_interesado: "🚫 No interesado" };
 const PIPELINE = ["Nuevo (solo primer mensaje)", "Interesado", "Cotizado", "Por pagar", "Pagado", "Postventa / soporte", "Perdido"];
 let extra = {};
@@ -153,6 +153,7 @@ async function cargar() {
   $("lista").innerHTML = '<div class="vacio">Cargando…</div>';
   const desde = new Date(Date.now() - 90 * 86400000).toISOString();
   const campos = "id,nombre,telefono,estado,pipeline,pipeline_manual,servicio_interes,notas_crm,anuncio_titulo,es_autoservicio,fecha_registro,fecha_ultima_respuesta_cliente,fecha_ultimo_contacto,seguimiento_pausado,seguimientos_enviados,pago_confirmado,monto_pagado,producto_vendido,ultima_respuesta";
+  sb.rpc("crm2_mejora_estado").then(({ data }) => { if (data) { estadoMejora = data; if (servicioActual === "mejora") pintarMejora(); } });
   sb.rpc("crm2_mejora_datos", { p_dias: 14 }).then(({ data, error }) => {
     mejora = error ? { error: error.message, reportes: [], aprendizajes: [], diagnostico: [] } : data;
     pintarTabs(); if (servicioActual === "mejora") pintarMejora();
@@ -316,11 +317,16 @@ const OBJ = [["Precio", /precio|caro|costo|dinero|mensual|pagar/i], ["No entiend
 function pintarMejora() {
   if (!mejora) { $("lista").innerHTML = '<div class="vacio">Cargando…</div>'; return; }
   if (mejora.error) { $("lista").innerHTML = `<div class="aviso err">${esc(mejora.error)}</div>`; return; }
+  const on = estadoMejora ? estadoMejora.activo : true;
+  const ctrl = `<div class="mj-caja fila" style="flex-wrap:wrap;gap:8px">
+    <button id="btnSwitch" class="${on ? "" : "sec"}" style="${on ? "background:var(--ok)" : ""}">${on ? "🟢 Agentes encendidos" : "⚪ Agentes apagados"}</button>
+    <button id="btnAhora" class="sec">▶️ Analizar ahora</button>
+    <div class="mj-meta" style="flex-basis:100%">${on ? "Corren solos diario a las 7 am." : "Apagados: no corren a las 7 am. Usa ▶️ cuando necesites un análisis."}${estadoMejora?.ultima_manual ? " · Último análisis manual: " + fecha(estadoMejora.ultima_manual) : ""}</div></div>`;
   const rep = mejora.reportes[0], ap = mejora.aprendizajes, dg = mejora.diagnostico || [];
-  if (!rep) { $("lista").innerHTML = '<div class="vacio">Todavía no hay reportes. El equipo corre diario a las 7 am.</div>'; return; }
+  if (!rep) { $("lista").innerHTML = ctrl + '<div class="vacio">Todavía no hay reportes.</div>'; conectarCtrl(); return; }
   const s = rep.stats || {}, e = s.embudo_7d || {}, ea = s.embudo_7d_semana_anterior || {};
   const pend = ap.filter((a) => a.estado === "para_jorge"), activos = ap.filter((a) => a.estado === "activo"), porImpl = ap.filter((a) => a.estado === "por_implementar");
-  let h = "";
+  let h = ctrl;
 
   // 1. Decisiones (solo si hay)
   if (pend.length) h += caja(`⚖️ Por decidir (${pend.length})`, pend.map((a) => `<div class="dec">
@@ -371,9 +377,27 @@ function pintarMejora() {
     return `<div class="card" ${l ? `data-diag="${l.id}"` : ""} style="margin-top:8px"><div class="fila"><span class="nom">${esc(l?.nombre || d.telefono)}</span><span class="chip ${d.perdido ? "perdido" : "caliente"}">${d.perdido ? "Perdido" : "Vivo"} · ${esc(d.prob)}%</span></div>${d.oportunidad ? `<div class="mj-meta">${esc(d.oportunidad)}</div>` : ""}</div>`;
   }).join("")}</details>`;
 
-  $("lista").innerHTML = h;
+  $("lista").innerHTML = h; conectarCtrl();
   document.querySelectorAll("[data-dec]").forEach((b) => b.onclick = () => decidirMejora(b.dataset.id, b.dataset.dec, b));
   document.querySelectorAll("[data-diag]").forEach((c) => c.onclick = () => verChat(c.dataset.diag));
+}
+
+function conectarCtrl() {
+  $("btnSwitch").onclick = async () => {
+    const on = estadoMejora ? estadoMejora.activo : true;
+    if (!confirm(on ? "¿Apagar los agentes? Dejarán de correr a las 7 am." : "¿Encender los agentes? Correrán diario a las 7 am.")) return;
+    const { data, error } = await sb.rpc("crm2_mejora_switch", { p_activo: !on });
+    if (error) return alert(error.message);
+    estadoMejora = data; pintarMejora();
+  };
+  $("btnAhora").onclick = async () => {
+    if (!confirm("¿Analizar las conversaciones de HOY ahora? Tarda unos 3 minutos (≈ $5 MXN).")) return;
+    $("btnAhora").disabled = true; $("btnAhora").textContent = "⏳ Analizando… (≈3 min)";
+    const { data, error } = await sb.rpc("crm2_mejora_correr_ahora");
+    if (error) { alert(error.message); $("btnAhora").disabled = false; $("btnAhora").textContent = "▶️ Analizar ahora"; return; }
+    estadoMejora = data;
+    setTimeout(async () => { const r = await sb.rpc("crm2_mejora_datos", { p_dias: 14 }); if (r.data) mejora = r.data; pintarTabs(); if (servicioActual === "mejora") pintarMejora(); }, 200000);
+  };
 }
 
 async function decidirMejora(id, accion, boton) {
