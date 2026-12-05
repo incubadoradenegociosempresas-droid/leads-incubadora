@@ -915,6 +915,28 @@
   .pub-env-resp { color: var(--success); font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
   .pub-box + .pub-filtros + .buscador, .estatus-resumen + .buscador { margin-bottom: 10px; }
 
+  /* ═══════ CRM DIPLOMADO MKT E IA (5-dic-2026) ═══════ */
+  #diplScreen { display: none; }
+  #diplScreen.show { display: block; }
+  #diplScreen header .label { color: #A78BFA; }
+  .neg-btn.dipl:hover { border-color: #A78BFA; }
+  .neg-btn.dipl .neg-ico { background: rgba(167,139,250,0.15); }
+  .neg-btn.dipl .neg-num { background: rgba(167,139,250,0.15); color: #A78BFA; }
+  .dipl-kpi { background: rgba(167,139,250,0.08) !important; border-color: rgba(167,139,250,0.3) !important; }
+  .dipl-kpi .v { color: #A78BFA !important; }
+  .dipl-kpi-sub { font-size: 12px; color: #9AA3B2; margin-top: 4px; }
+  #diplScreen .inv-tabs button.sel { border-color: #A78BFA; box-shadow: 0 0 0 1px #A78BFA inset; color: #A78BFA; }
+  .dipl-info { background: rgba(167,139,250,0.06); border: 1px solid rgba(167,139,250,0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
+  .dipl-info b { color: #E6E1FF; }
+  .dipl-pago { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: rgba(167,139,250,.15); color: #A78BFA; text-transform: uppercase; letter-spacing: .5px; }
+  .dipl-pago.ok { background: rgba(61,220,151,.15); color: var(--success); }
+  .dipl-pago.falta { background: rgba(245,184,61,.15); color: #F5B83D; }
+  .dipl-barra { height: 6px; background: #14171C; border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .dipl-barra i { display: block; height: 100%; background: #A78BFA; }
+  .dipl-pagos-lista { font-size: 12px; color: var(--text-dim); margin-top: 6px; }
+  .dipl-pagos-lista button { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 12px; padding: 0 4px; }
+  .dipl-anterior { opacity: .75; }
+
   /* ═══════ CRM AGENTE AUTOSERVICIO (16-nov-2026) ═══════ */
   #autoScreen { display: none; }
   #autoScreen.show { display: block; }
@@ -1085,8 +1107,38 @@
       <span><span class="neg-nom" style="display:block">Agente Autoservicio</span><span class="neg-desc" style="display:block">Clientes del autoservicio · altas, cobros y uso · leads de su anuncio</span></span>
       <span class="neg-num" id="negAutoNum"></span>
     </button>
+    <button class="neg-btn dipl" id="negDipl" type="button">
+      <span class="neg-ico">🎓</span>
+      <span><span class="neg-nom" style="display:block">Diplomado MKT e IA</span><span class="neg-desc" style="display:block">Leads e inscritos · inicia sáb 16 de enero</span></span>
+      <span class="neg-num" id="negDiplNum"></span>
+    </button>
     <div class="neg-email"><span id="negEmail"></span><button class="cambiar-btn" id="negLogout" type="button">Cerrar sesión</button></div>
   </div>
+</div>
+
+<!-- ══════ CRM DIPLOMADO MKT E IA (5-dic-2026) ══════ -->
+<div id="diplScreen">
+<div class="wrap">
+  <div class="logout-bar">
+    <button class="cambiar-btn" type="button" onclick="irSelector()">⇄ Cambiar negocio</button>
+    <button class="logout-btn" type="button" onclick="cerrarSesionGlobal()">Cerrar sesión</button>
+  </div>
+  <header>
+    <div class="label">Diplomado de Marketing Digital e IA aplicado a Ventas</div>
+    <h1>Leads e inscritos</h1>
+  </header>
+  <div class="fit-kpis" id="diplKpis"></div>
+  <div class="dipl-info" id="diplInfo"></div>
+  <div class="inv-tabs"><button type="button" id="diplTabLeads" class="sel">💬 Leads</button><button type="button" id="diplTabInscritos">🎓 Inscritos</button></div>
+  <div class="fit-resumen" id="diplResumen"></div>
+  <input type="text" id="diplBuscador" class="buscador" placeholder="🔍 Buscar por nombre o teléfono...">
+  <div class="fit-opciones">
+    <label><input type="checkbox" id="diplVerAnteriores"> Ver leads del diplomado anterior (oct)</label>
+    <label><input type="checkbox" id="diplVerPruebas"> Mostrar pruebas</label>
+    <button class="cambiar-btn" type="button" onclick="diplCargar()">↻ Actualizar</button>
+  </div>
+  <div id="diplLista" class="loading-text">Cargando...</div>
+</div>
 </div>
 
 <!-- ══════ CRM AGENTE AUTOSERVICIO (16-nov-2026) ══════ -->
@@ -1407,11 +1459,12 @@
       userEmail.textContent = data.session.user.email;
       document.getElementById('negEmail').textContent = data.session.user.email;
       // 3-nov-2026: primero se elige el negocio (Incubadora o FitSemana)
-      if (!appScreen.classList.contains('show') && !document.getElementById('fitScreen').classList.contains('show') && !document.getElementById('invScreen').classList.contains('show') && !document.getElementById('autoScreen').classList.contains('show')) {
+      if (!appScreen.classList.contains('show') && !document.getElementById('fitScreen').classList.contains('show') && !document.getElementById('invScreen').classList.contains('show') && !document.getElementById('autoScreen').classList.contains('show') && !document.getElementById('diplScreen').classList.contains('show')) {
         document.getElementById('negocioScreen').classList.add('show');
         if (window.fitContarNuevos) window.fitContarNuevos();
         if (window.invContarNuevos) window.invContarNuevos();
         if (window.autoContarNuevos) window.autoContarNuevos();
+        if (window.diplContarNuevos) window.diplContarNuevos();
       }
     } else {
       loginScreen.style.display = 'flex';
@@ -1420,6 +1473,7 @@
       document.getElementById('fitScreen').classList.remove('show');
       document.getElementById('invScreen').classList.remove('show');
       document.getElementById('autoScreen').classList.remove('show');
+      document.getElementById('diplScreen').classList.remove('show');
     }
   }
 
@@ -1900,7 +1954,9 @@
       if (!res.ok) throw new Error('Error al cargar');
       // 11-nov-2026 (Jorge): los leads del anuncio de invitaciones (título con "(invitaciones)") van solo al CRM de Invitaciones Digitales.
       // 17-nov-2026 (Jorge): también salen de aquí los leads del autoservicio que llegan sin anuncio (liga wa.me, mensaje genérico): es_autoservicio.
-      todosLosLeads = (await res.json()).filter(l => !/\((invitaciones|autoservicio)\)/i.test(String(l.anuncio_titulo || '')) && l.es_autoservicio !== true);
+      todosLosLeads = (await res.json()).filter(l => !/\((invitaciones|autoservicio)\)/i.test(String(l.anuncio_titulo || '')) && l.es_autoservicio !== true
+        // 5-dic-2026 (Jorge): los leads del diplomado nuevo (16-ene-2027) van solo al CRM "Diplomado MKT e IA".
+        && !(typeof diplEsLeadNuevo === 'function' && diplEsLeadNuevo(l)));
       // 16-nov-2026 (Jorge): los leads del anuncio del autoservicio van solo al CRM "Agente Autoservicio".
       renderLeads();
     } catch (err) {
@@ -3039,10 +3095,12 @@
     document.getElementById('fitScreen').classList.remove('show');
     document.getElementById('invScreen').classList.remove('show');
     document.getElementById('autoScreen').classList.remove('show');
+    document.getElementById('diplScreen').classList.remove('show');
     document.getElementById('negocioScreen').classList.add('show');
     fitContarNuevos();
     if (window.invContarNuevos) window.invContarNuevos();
     if (window.autoContarNuevos) window.autoContarNuevos();
+    if (window.diplContarNuevos) window.diplContarNuevos();
     window.scrollTo(0, 0);
   }
   async function cerrarSesionGlobal() {
@@ -3051,6 +3109,7 @@
     document.getElementById('fitScreen').classList.remove('show');
     document.getElementById('invScreen').classList.remove('show');
     document.getElementById('autoScreen').classList.remove('show');
+    document.getElementById('diplScreen').classList.remove('show');
     await checkSession();
   }
   document.getElementById('negLogout').addEventListener('click', cerrarSesionGlobal);
@@ -3701,6 +3760,223 @@
   });
   window.autoContarNuevos = autoContarNuevos;
   sb.auth.getSession().then(({ data }) => { if (data && data.session) autoContarNuevos(); });
+
+  /* ═══════════ CRM DIPLOMADO MKT E IA APLICADO A VENTAS (5-dic-2026) ═══════════
+     Datos: RPC dipl_admin_crm() (solo admin). Pagos: tabla dipl_pagos con dipl_registrar_pago / dipl_borrar_pago.
+     Leads = los del diplomado nuevo (anuncio 120249999246310133, servicio "…ene-2027" que marca Karina, o con pagos).
+     Con la casilla se ven también los del diplomado anterior (oct-2026) para reactivarlos. */
+  // Anuncios del diplomado nuevo (agrega aquí los IDs de anuncios nuevos del diplomado).
+  function diplEsLeadNuevo(l) {
+    return /ene-2027/i.test(String(l.servicio_interes || '')) || ['120249999246310133'].includes(String(l.anuncio_id || ''))
+      || /diplomado mkt e ia/i.test(String(l.producto_vendido || ''));
+  }
+  const DIPL_PRECIO = 5800, DIPL_PREVENTA = 4900, DIPL_APARTADO = 2900;
+  const DIPL_FIN_PREVENTA = new Date('2026-12-21T06:00:00Z');   // 20-dic fin del día, hora de México
+  const DIPL_LIMITE_LIQ = new Date('2027-01-16T06:00:00Z');     // 15-ene fin del día
+  const DIPL_INICIO = new Date('2027-01-16T16:00:00Z');         // sáb 16-ene 10 am
+  let diplDatos = { leads: [] };
+  let diplTab = 'leads';
+  let diplFiltro = 'todos';
+  const diplDinero = n => '$' + Number(n || 0).toLocaleString('es-MX');
+  const diplDias = d => Math.ceil((d.getTime() - Date.now()) / 86400000);
+
+  // Lo pagado: los pagos registrados en este CRM; si no hay, lo que ya marcó el flujo de comprobantes en el lead.
+  function diplPagado(l) {
+    const reg = Number(l.pagos_registrados || 0);
+    if (reg > 0) return reg;
+    return /diplomado/i.test(String(l.producto_vendido || '')) ? Number(l.monto_pagado || 0) : 0;
+  }
+  // Total que le toca: preventa si pagó $4,900 o más antes del 21-dic; si no, $5,800.
+  function diplTotal(l) {
+    const pagos = l.pagos || [];
+    const preventa = pagos.some(p => Number(p.monto) >= DIPL_PREVENTA && new Date(p.creado) < DIPL_FIN_PREVENTA);
+    return preventa ? DIPL_PREVENTA : DIPL_PRECIO;
+  }
+  function diplEstadoPago(l) {
+    const pag = diplPagado(l);
+    if (!pag) return '';
+    return pag >= diplTotal(l) ? 'liquidado' : 'apartado';
+  }
+  function diplCategoria(l) {
+    if (diplEstadoPago(l)) return 'inscrito';
+    if (l.recibio_datos && !['no_interesado', 'perdido'].includes(l.estado)) return 'datos';
+    const c = categoriaReal(l);
+    if (c === 'cliente') return 'tibio';   // cerrado por otro producto: aquí no cuenta como inscrito
+    return c === 'caliente' ? 'datos' : c;
+  }
+  const DIPL_GRUPOS_LEADS = [['todos', 'Todos'], ['hoy', 'Escribieron hoy'], ['datos', '🔥 Recibieron datos de pago'], ['hablar', '🔔 Pidió hablar'],
+    ['fechas', '📅 Pidió otras fechas'], ['tibio', '🌤 Tibios'], ['nuevo', '🆕 Nuevos'], ['frio', '❄️ Fríos'], ['nointeresa', '🚫 No interesa'], ['inscrito', '🎓 Inscritos']];
+  const DIPL_GRUPOS_INSCRITOS = [['todos', 'Todos'], ['apartado', '⏳ Apartaron (falta liquidar)'], ['liquidado', '✅ Liquidados']];
+  const DIPL_CAT = {
+    datos: { clase: 'est-caliente', corto: '🔥 Recibió datos de pago' }, hablar: { clase: 'est-hablar', corto: '🔔 Pidió hablar' },
+    tibio: { clase: 'est-tibio', corto: '🌤 Tibio' }, nuevo: { clase: 'est-nuevo', corto: '🆕 Nuevo' }, frio: { clase: 'est-frio', corto: '❄️ Frío' },
+    nointeresa: { clase: 'est-nointeresa', corto: '🚫 No interesa' }, inscrito: { clase: 'est-cliente', corto: '🎓 Inscrito' }
+  };
+  function diplEnGrupo(l, g) {
+    if (g === 'todos') return true;
+    if (diplTab === 'inscritos') return diplEstadoPago(l) === g;
+    if (g === 'hoy') return invEsHoy(l.fecha_ultima_respuesta_cliente);
+    if (g === 'fechas') return !!l.pidio_otras_fechas;
+    return diplCategoria(l) === g;
+  }
+  function diplElegirTab(t) {
+    diplTab = t; diplFiltro = 'todos';
+    document.getElementById('diplTabLeads').classList.toggle('sel', t === 'leads');
+    document.getElementById('diplTabInscritos').classList.toggle('sel', t === 'inscritos');
+  }
+  async function diplCargar() {
+    const lista = document.getElementById('diplLista');
+    lista.innerHTML = '<div class="loading-text">Cargando...</div>';
+    try { diplDatos = await fitRpc('dipl_admin_crm') || { leads: [] }; diplPintar(); }
+    catch (err) { console.error(err); lista.innerHTML = '<div class="loading-text">No se pudieron cargar los leads del diplomado.</div>'; }
+  }
+  async function diplContarNuevos() {
+    try {
+      const d = await fitRpc('dipl_admin_crm');
+      const ls = (d.leads || []).filter(l => l.es_nuevo && !l.es_prueba);
+      const hoy = ls.filter(l => invEsHoy(l.fecha_ultima_respuesta_cliente)).length;
+      const ins = ls.filter(l => diplEstadoPago(l)).length;
+      document.getElementById('negDiplNum').textContent = hoy ? `${hoy} hoy` : (ins ? `${ins} inscritos` : '');
+    } catch (e) { /* sin permiso */ }
+  }
+  function diplPintar() {
+    const verAnt = document.getElementById('diplVerAnteriores').checked;
+    const verPru = document.getElementById('diplVerPruebas').checked;
+    const todos = (diplDatos.leads || []).filter(l => (verPru || !l.es_prueba) && (verAnt || l.es_nuevo));
+    const reales = (diplDatos.leads || []).filter(l => !l.es_prueba && l.es_nuevo);
+    const inscritos = reales.filter(l => diplEstadoPago(l));
+    const liq = inscritos.filter(l => diplEstadoPago(l) === 'liquidado').length;
+    const cobrado = inscritos.reduce((a, l) => a + diplPagado(l), 0);
+    const porCobrar = inscritos.reduce((a, l) => a + Math.max(0, diplTotal(l) - diplPagado(l)), 0);
+    const datos = reales.filter(l => diplCategoria(l) === 'datos').length;
+    const conv = reales.length ? Math.round(inscritos.length * 100 / reales.length) : 0;
+    document.getElementById('diplKpis').innerHTML = `
+      <div class="fit-kpi dipl-kpi"><div class="k">Inscritos</div><div class="v">${inscritos.length}</div><div class="dipl-kpi-sub">${liq} liquidados · ${inscritos.length - liq} con apartado</div></div>
+      <div class="fit-kpi dipl-kpi"><div class="k">Cobrado</div><div class="v">${diplDinero(cobrado)}</div><div class="dipl-kpi-sub">Por cobrar: ${diplDinero(porCobrar)}</div></div>
+      <div class="fit-kpi dipl-kpi"><div class="k">Recibieron datos de pago</div><div class="v">${datos}</div><div class="dipl-kpi-sub">sin pagar todavía</div></div>
+      <div class="fit-kpi dipl-kpi"><div class="k">Inscritos / leads</div><div class="v">${inscritos.length} / ${reales.length} · ${conv}%</div></div>`;
+    const dPre = diplDias(DIPL_FIN_PREVENTA), dLiq = diplDias(DIPL_LIMITE_LIQ), dIni = diplDias(DIPL_INICIO);
+    document.getElementById('diplInfo').innerHTML = `📅 Inicia el <b>sábado 16 de enero</b> (${dIni > 0 ? 'faltan ' + dIni + ' días' : 'ya empezó'}) · 4 sábados, 10 am a 1 pm, presencial en León.<br>`
+      + `💰 ${dPre > 0 ? `Preventa <b>$4,900</b> hasta el 20 de dic (<b>${dPre} días</b>) · ` : ''}Precio <b>$5,800</b> · apartado <b>$2,900</b> y el resto a más tardar el <b>15 de enero</b>${dLiq > 0 ? ' (' + dLiq + ' días)' : ''}.`;
+    document.getElementById('diplTabLeads').textContent = `💬 Leads (${todos.length})`;
+    document.getElementById('diplTabInscritos').textContent = `🎓 Inscritos (${todos.filter(l => diplEstadoPago(l)).length})`;
+    const base = diplTab === 'inscritos' ? todos.filter(l => diplEstadoPago(l)) : todos;
+    const grupos = diplTab === 'inscritos' ? DIPL_GRUPOS_INSCRITOS : DIPL_GRUPOS_LEADS;
+    if (!grupos.some(([k]) => k === diplFiltro)) diplFiltro = 'todos';
+    document.getElementById('diplResumen').innerHTML = grupos.map(([k, t]) =>
+      `<button type="button" class="fit-chip ${diplFiltro === k ? 'sel' : ''}" data-dg="${k}"><span class="n">${base.filter(x => diplEnGrupo(x, k)).length}</span><span class="t">${t}</span></button>`).join('');
+    const q = document.getElementById('diplBuscador').value.trim().toLowerCase();
+    const qNum = q.replace(/\D/g, '');
+    const lista = base.filter(l => diplEnGrupo(l, diplFiltro) && (!q || String(l.nombre || '').toLowerCase().includes(q) || (qNum.length >= 3 && String(l.telefono || '').includes(qNum))));
+    const cont = document.getElementById('diplLista');
+    if (!lista.length) { cont.innerHTML = `<div class="loading-text">${diplTab === 'inscritos' ? 'Aún no hay inscritos. Cuando registres el primer pago, aparece aquí.' : 'Aún no hay leads en esta vista. En cuanto alguien escriba por el anuncio del diplomado, aparece aquí solo.'}</div>`; return; }
+    cont.innerHTML = lista.map(l => diplTab === 'inscritos' ? diplTarjetaInscrito(l) : diplTarjetaLead(l)).join('');
+  }
+  function diplWa(l, texto) { return `https://wa.me/${String(l.telefono || '').replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`; }
+  function diplNombre(l) { const n = String(l.nombre || '').trim().split(' ')[0]; return n && /[a-záéíóúñ]{2,}/i.test(n) ? ' ' + n : ''; }
+  function diplPagosHtml(l) {
+    const p = l.pagos || [];
+    if (!p.length) return '';
+    return `<div class="dipl-pagos-lista">${p.map(x => `${diplDinero(x.monto)} · ${escapeHtml(x.concepto || 'pago')} · ${new Date(x.creado).toLocaleDateString('es-MX', { day: '2-digit', month: 'short' })}<button type="button" title="Borrar este pago" data-diplborrar="${x.id}">✕</button>`).join('<br>')}</div>`;
+  }
+  function diplTarjetaLead(l) {
+    const quien = l.ultimo_rol === 'user' ? '👤 Cliente' : (l.ultimo_rol === 'seguimiento' ? '📤 Seguimiento' : '🤖 Karina');
+    const catId = diplCategoria(l), cat = DIPL_CAT[catId];
+    const datos = [`<b>${l.mensajes_cliente || 0}</b> mensajes del cliente`];
+    if (l.recibio_datos) datos.unshift('🏦 Recibió datos de pago');
+    if (l.pidio_otras_fechas) datos.push('📅 Pidió otras fechas');
+    if (!l.es_nuevo) datos.push('Lead del diplomado anterior');
+    const pag = diplPagado(l);
+    if (pag) datos.unshift(`🎓 Pagó <b>${diplDinero(pag)}</b>`);
+    return `<div class="fit-lead ${l.es_prueba ? 'prueba' : ''} ${l.es_nuevo ? '' : 'dipl-anterior'}">
+      <div class="fit-top">
+        <div><div class="fit-nom">${escapeHtml(l.nombre || 'Sin nombre')}${l.es_prueba ? ' · prueba' : ''}</div>
+        <div class="fit-tel">${escapeHtml(l.telefono || '')} · escribió ${invHace(l.ultimo_cliente || l.ultima_actividad)}</div></div>
+        <span class="fit-badge">${escapeHtml(ESTADOS_TEXTO[l.estado] || l.estado || '')}</span>
+      </div>
+      ${cat ? `<div class="est-chip ${cat.clase}" style="display:inline-block;margin:6px 0 2px;padding:3px 10px;font-size:12px">${escapeHtml(cat.corto)}</div>` : ''}
+      <div class="fit-datos">${datos.join(' · ')}</div>
+      ${l.ultimo_mensaje ? `<div class="fit-ultimo"><span class="q">${quien}</span>${escapeHtml(l.ultimo_mensaje)}</div>` : ''}
+      <select class="inv-estado-sel" data-diplestado="${l.id}">${ESTADOS_PIPELINE.map(k => `<option value="${k}" ${l.estado === k ? 'selected' : ''}>${ESTADOS_TEXTO[k]}</option>`).join('')}</select>
+      <div class="fit-acciones">
+        <button type="button" data-diplchat="${l.id}">💬 Conversación</button>
+        <button type="button" data-diplpago="${l.id}">💰 Registrar pago</button>
+        <a class="wa" href="${waJorge(l)}" target="_blank" rel="noopener">📲 Escribirle (2496)</a>
+      </div>
+    </div>`;
+  }
+  function diplTarjetaInscrito(l) {
+    const pag = diplPagado(l), total = diplTotal(l), falta = Math.max(0, total - pag);
+    const est = diplEstadoPago(l);
+    const pct = Math.min(100, Math.round(pag * 100 / total));
+    const recordatorio = `Hola${diplNombre(l)}, soy Jorge de Incubadora. Te recuerdo que el diplomado arranca el sábado 16 de enero a las 10 am. Queda pendiente tu segundo pago de ${diplDinero(falta)}, a más tardar el viernes 15 de enero. ¿Te comparto los datos?`;
+    const bienvenida = `Hola${diplNombre(l)}, soy Jorge de Incubadora. ¡Ya quedó tu lugar en el Diplomado de Marketing Digital e IA! Nos vemos el sábado 16 de enero a las 10 am en Materialistas de Echeveste 314, col. Hacienda Echeveste, León. Trae tu laptop o celular cargado.`;
+    return `<div class="fit-lead ${l.es_prueba ? 'prueba' : ''}">
+      <div class="fit-top">
+        <div><div class="fit-nom">${escapeHtml(l.nombre || 'Sin nombre')}${l.es_prueba ? ' · prueba' : ''}</div>
+        <div class="fit-tel">${escapeHtml(l.telefono || '')}</div></div>
+        <span class="dipl-pago ${est === 'liquidado' ? 'ok' : 'falta'}">${est === 'liquidado' ? '✅ Liquidado' : '⏳ Falta ' + diplDinero(falta)}</span>
+      </div>
+      <div class="inv-num"><div><b>${diplDinero(pag)}</b><span>pagado</span></div><div><b>${diplDinero(total)}</b><span>${total === DIPL_PREVENTA ? 'preventa' : 'total'}</span></div><div><b>${diplDinero(falta)}</b><span>${falta ? 'antes del 15 ene' : 'pendiente'}</span></div></div>
+      <div class="dipl-barra"><i style="width:${pct}%"></i></div>
+      ${diplPagosHtml(l)}
+      ${!(l.pagos || []).length && pag ? '<div class="dipl-pagos-lista">Pago marcado por el flujo de comprobantes (sin desglose).</div>' : ''}
+      <div class="fit-acciones">
+        <button type="button" data-diplpago="${l.id}">💰 Registrar pago</button>
+        <button type="button" data-diplchat="${l.id}">💬 Conversación</button>
+        <a class="wa" href="${diplWa(l, falta ? recordatorio : bienvenida)}" target="_blank" rel="noopener">📲 ${falta ? 'Recordar 2º pago' : 'Mensaje de bienvenida'}</a>
+      </div>
+    </div>`;
+  }
+  async function diplRegistrarPago(l) {
+    const pag = diplPagado(l);
+    const sugerido = pag ? Math.max(0, diplTotal(l) - pag) : (Date.now() < DIPL_FIN_PREVENTA ? DIPL_PREVENTA : DIPL_APARTADO);
+    const txt = prompt(`Monto que pagó ${l.nombre || ''} (sin comas):\n$4,900 preventa · $2,900 apartado o 2º pago · $5,800 completo`, String(sugerido || DIPL_APARTADO));
+    if (txt === null) return;
+    const monto = Number(String(txt).replace(/[^\d.]/g, ''));
+    if (!monto || monto <= 0) { alert('Monto inválido.'); return; }
+    const concepto = monto >= DIPL_PRECIO ? 'Pago completo' : (monto >= DIPL_PREVENTA ? 'Preventa' : (pag ? 'Segundo pago' : 'Apartado'));
+    if (!confirm(`¿Registrar ${diplDinero(monto)} (${concepto}) para ${l.nombre || l.telefono}?\nQueda como inscrito y se le detienen los seguimientos de venta.`)) return;
+    try { await fitRpc('dipl_registrar_pago', { p_lead: l.id, p_monto: monto, p_concepto: concepto }); await diplCargar(); }
+    catch (err) { console.error(err); alert('No se pudo registrar el pago.'); }
+  }
+  document.getElementById('negDipl').addEventListener('click', () => {
+    document.getElementById('negocioScreen').classList.remove('show');
+    document.getElementById('diplScreen').classList.add('show');
+    window.scrollTo(0, 0);
+    diplCargar();
+  });
+  const diplVisible = () => document.getElementById('diplScreen').classList.contains('show') && document.visibilityState === 'visible';
+  setInterval(() => { if (diplVisible() && !document.getElementById('diplBuscador').value) fitRpc('dipl_admin_crm').then(d => { if (d) { diplDatos = d; diplPintar(); } }).catch(() => {}); }, 60000);
+  document.getElementById('diplTabLeads').addEventListener('click', () => { diplElegirTab('leads'); diplPintar(); });
+  document.getElementById('diplTabInscritos').addEventListener('click', () => { diplElegirTab('inscritos'); diplPintar(); });
+  document.getElementById('diplResumen').addEventListener('click', e => { const b = e.target.closest('[data-dg]'); if (!b) return; diplFiltro = b.dataset.dg; diplPintar(); });
+  document.getElementById('diplBuscador').addEventListener('input', diplPintar);
+  document.getElementById('diplVerAnteriores').addEventListener('change', diplPintar);
+  document.getElementById('diplVerPruebas').addEventListener('change', diplPintar);
+  document.getElementById('diplLista').addEventListener('click', async e => {
+    const buscar = id => (diplDatos.leads || []).find(x => x.id === id);
+    const c = e.target.closest('[data-diplchat]'); if (c) { const l = buscar(c.dataset.diplchat); if (l) abrirConversacion(l); return; }
+    const p = e.target.closest('[data-diplpago]'); if (p) { const l = buscar(p.dataset.diplpago); if (l) diplRegistrarPago(l); return; }
+    const b = e.target.closest('[data-diplborrar]');
+    if (b && confirm('¿Borrar este pago? Úsalo solo si lo capturaste por error.')) {
+      try { await fitRpc('dipl_borrar_pago', { p_id: Number(b.dataset.diplborrar) }); await diplCargar(); } catch (err) { alert('No se pudo borrar.'); }
+    }
+  });
+  document.getElementById('diplLista').addEventListener('change', async e => {
+    const s = e.target.closest('[data-diplestado]'); if (!s) return;
+    const l = (diplDatos.leads || []).find(x => x.id === s.dataset.diplestado); if (!l) return;
+    const nuevo = s.value; if (!ESTADOS_PIPELINE.includes(nuevo)) return;
+    const patch = { estado: nuevo };
+    if (['cerrado', 'no_interesado', 'perdido'].includes(nuevo)) patch.seguimiento_pausado = true;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/leads_whatsapp?id=eq.${l.id}`, { method: 'PATCH', headers: { ...(await authHeaders()), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(patch) });
+      if (!res.ok) throw new Error(await res.text());
+      Object.assign(l, patch); diplPintar();
+    } catch (err) { console.error(err); s.value = l.estado; alert('No se pudo cambiar el estado.'); }
+  });
+  window.diplContarNuevos = diplContarNuevos;
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) diplContarNuevos(); });
 </script>
 
 </body>
