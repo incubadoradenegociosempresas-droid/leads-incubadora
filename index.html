@@ -1236,7 +1236,7 @@
 
   <header>
     <div class="label">Incubadora de Negocios</div>
-    <h1>Registrar Lead</h1>
+    <h1>Leads</h1>
   </header>
 
   <div id="msgBox" class="msg"></div>
@@ -1918,6 +1918,42 @@
       cargarLeads();
     }
   });
+
+  // 7-dic-2026 (Jorge): el CRM abre mostrando primero los LEADS. El alta de leads (pegado rápido, importar CSV y formulario)
+  // queda abajo, dentro de "➕ Registrar lead nuevo", cerrada hasta que se toca.
+  (function leadsPrimero() {
+    const quick = document.querySelector('#appScreen .quick-card');
+    const imp = document.querySelector('#appScreen .import-card');
+    const form = document.getElementById('leadForm');
+    const toggleWrap = toggleListBtn.closest('.list-toggle');
+    if (!quick || !imp || !form || !listSection) return;
+    const parent = quick.parentNode;
+    parent.insertBefore(listSection, quick);
+    const regBtnWrap = document.createElement('div');
+    regBtnWrap.className = 'list-toggle';
+    regBtnWrap.innerHTML = '<button type="button" id="toggleRegistroBtn">➕ Registrar lead nuevo</button>';
+    const reg = document.createElement('div');
+    reg.id = 'registroSection';
+    reg.style.display = 'none';
+    parent.insertBefore(regBtnWrap, quick);
+    parent.insertBefore(reg, quick);
+    reg.appendChild(quick); reg.appendChild(imp); reg.appendChild(form);
+    if (toggleWrap) toggleWrap.style.display = 'none';
+    const regBtn = document.getElementById('toggleRegistroBtn');
+    regBtn.addEventListener('click', () => {
+      const abierto = reg.style.display !== 'none';
+      reg.style.display = abierto ? 'none' : 'block';
+      regBtn.textContent = abierto ? '➕ Registrar lead nuevo' : '✕ Cerrar registro';
+      if (!abierto) regBtn.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    window.abrirPanelLeads = () => {
+      if (!listSection.classList.contains('show')) {
+        listSection.classList.add('show');
+        toggleListBtn.textContent = 'Ocultar panel';
+      }
+      cargarLeads();
+    };
+  })();
 
   document.getElementById('panelFiltros').addEventListener('click', (e) => {
     const btn = e.target.closest('.filtro-btn');
@@ -3117,6 +3153,7 @@
     document.getElementById('negocioScreen').classList.remove('show');
     document.getElementById('appScreen').classList.add('show');
     window.scrollTo(0, 0);
+    if (window.abrirPanelLeads) window.abrirPanelLeads();
   });
   document.getElementById('negFit').addEventListener('click', () => {
     document.getElementById('negocioScreen').classList.remove('show');
