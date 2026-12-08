@@ -4070,11 +4070,11 @@
   sb.auth.getSession().then(({ data }) => { if (data && data.session) diplContarNuevos(); });
 
   /* ═══════════ CRM SISTEMA PARA ZAPATERÍAS (8-dic-2026) ═══════════
-     Datos: RPC cz_admin_crm() (solo admin): leads del anuncio 120250047427230133 (o que platicaron de zapatería/calzado)
+     Datos: RPC cz_admin_crm() (solo admin): leads del anuncios 120250047427230133 y 120250047852910133 (o que platicaron de zapatería/calzado)
      y clientes (saas_tenants con cz_config.plan). Cobro: Stripe (automático) o transferencia (Registrar pago).
      Alta del dueño: edge function "calzado" accion admin_crear_dueno (crea su acceso a /calzado y da la contraseña). */
   function czEsLead(l) {
-    return ['120250047427230133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
+    return ['120250047427230133', '120250047852910133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
       || /zapater/i.test(String(l.producto_vendido || '')) || /zapater/i.test(String(l.servicio_interes || ''));
   }
   const CZ_URL_APP = 'https://incubadoradeempresas.com.mx/calzado';
