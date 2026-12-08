@@ -928,6 +928,24 @@
   #diplScreen .inv-tabs button.sel { border-color: #A78BFA; box-shadow: 0 0 0 1px #A78BFA inset; color: #A78BFA; }
   .dipl-info { background: rgba(167,139,250,0.06); border: 1px solid rgba(167,139,250,0.25); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 13px; line-height: 1.5; color: var(--text-dim); }
   .dipl-info b { color: #E6E1FF; }
+  /* 8-dic-2026: CRM Sistema para zapaterías */
+  #czScreen { display: none; }
+  #czScreen.show { display: block; }
+  #czScreen header .label { color: #FB923C; }
+  .neg-btn.calz:hover { border-color: #FB923C; }
+  .neg-btn.calz .neg-ico { background: rgba(251,146,60,0.15); }
+  .neg-btn.calz .neg-num { background: rgba(251,146,60,0.15); color: #FB923C; }
+  .cz-kpi { background: rgba(251,146,60,0.08) !important; border-color: rgba(251,146,60,0.3) !important; }
+  .cz-kpi .v { color: #FB923C !important; }
+  #czScreen .inv-tabs button.sel { border-color: #FB923C; box-shadow: 0 0 0 1px #FB923C inset; color: #FB923C; }
+  .cz-check { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .cz-check span { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); }
+  .cz-check .ok { color: #4ADE80; border-color: rgba(74,222,128,0.3); }
+  .cz-check .no { color: #F87171; border-color: rgba(248,113,113,0.3); }
+  .cz-estado { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+  .cz-estado.activo { background: rgba(74,222,128,0.12); color: #4ADE80; }
+  .cz-estado.gracia { background: rgba(250,204,21,0.12); color: #FACC15; }
+  .cz-estado.susp { background: rgba(248,113,113,0.12); color: #F87171; }
   .dipl-pago { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 99px; white-space: nowrap; background: rgba(167,139,250,.15); color: #A78BFA; text-transform: uppercase; letter-spacing: .5px; }
   .dipl-pago.ok { background: rgba(61,220,151,.15); color: var(--success); }
   .dipl-pago.falta { background: rgba(245,184,61,.15); color: #F5B83D; }
@@ -1112,8 +1130,37 @@
       <span><span class="neg-nom" style="display:block">Diplomado MKT e IA</span><span class="neg-desc" style="display:block">Leads e inscritos · inicia sáb 16 de enero</span></span>
       <span class="neg-num" id="negDiplNum"></span>
     </button>
+    <button class="neg-btn calz" id="negCalz" type="button">
+      <span class="neg-ico">👟</span>
+      <span><span class="neg-nom" style="display:block">Sistema para zapaterías</span><span class="neg-desc" style="display:block">Leads del anuncio · clientes, cobros y alta</span></span>
+      <span class="neg-num" id="negCalzNum"></span>
+    </button>
     <div class="neg-email"><span id="negEmail"></span><button class="cambiar-btn" id="negLogout" type="button">Cerrar sesión</button></div>
   </div>
+</div>
+
+<!-- ══════ CRM SISTEMA PARA ZAPATERÍAS (8-dic-2026) ══════ -->
+<div id="czScreen">
+<div class="wrap">
+  <div class="logout-bar">
+    <button class="cambiar-btn" type="button" onclick="irSelector()">⇄ Cambiar negocio</button>
+    <button class="logout-btn" type="button" onclick="cerrarSesionGlobal()">Cerrar sesión</button>
+  </div>
+  <header>
+    <div class="label">Sistema para zapaterías · inventario, caja, facturación y agente</div>
+    <h1>Leads y clientes</h1>
+  </header>
+  <div class="fit-kpis" id="czKpis"></div>
+  <div class="dipl-info" id="czInfo"></div>
+  <div class="inv-tabs"><button type="button" id="czTabLeads" class="sel">💬 Leads</button><button type="button" id="czTabClientes">👟 Clientes</button></div>
+  <div class="fit-resumen" id="czResumen"></div>
+  <input type="text" id="czBuscador" class="buscador" placeholder="🔍 Buscar por nombre, negocio o teléfono...">
+  <div class="fit-opciones">
+    <label><input type="checkbox" id="czVerPruebas"> Mostrar pruebas</label>
+    <button class="cambiar-btn" type="button" onclick="czCargar()">↻ Actualizar</button>
+  </div>
+  <div id="czLista" class="loading-text">Cargando...</div>
+</div>
 </div>
 
 <!-- ══════ CRM DIPLOMADO MKT E IA (5-dic-2026) ══════ -->
@@ -1459,12 +1506,13 @@
       userEmail.textContent = data.session.user.email;
       document.getElementById('negEmail').textContent = data.session.user.email;
       // 3-nov-2026: primero se elige el negocio (Incubadora o FitSemana)
-      if (!appScreen.classList.contains('show') && !document.getElementById('fitScreen').classList.contains('show') && !document.getElementById('invScreen').classList.contains('show') && !document.getElementById('autoScreen').classList.contains('show') && !document.getElementById('diplScreen').classList.contains('show')) {
+      if (!appScreen.classList.contains('show') && !document.getElementById('fitScreen').classList.contains('show') && !document.getElementById('invScreen').classList.contains('show') && !document.getElementById('autoScreen').classList.contains('show') && !document.getElementById('diplScreen').classList.contains('show') && !document.getElementById('czScreen').classList.contains('show')) {
         document.getElementById('negocioScreen').classList.add('show');
         if (window.fitContarNuevos) window.fitContarNuevos();
         if (window.invContarNuevos) window.invContarNuevos();
         if (window.autoContarNuevos) window.autoContarNuevos();
         if (window.diplContarNuevos) window.diplContarNuevos();
+        if (window.czContarNuevos) window.czContarNuevos();
       }
     } else {
       loginScreen.style.display = 'flex';
@@ -1474,6 +1522,7 @@
       document.getElementById('invScreen').classList.remove('show');
       document.getElementById('autoScreen').classList.remove('show');
       document.getElementById('diplScreen').classList.remove('show');
+      document.getElementById('czScreen').classList.remove('show');
     }
   }
 
@@ -1992,7 +2041,9 @@
       // 17-nov-2026 (Jorge): también salen de aquí los leads del autoservicio que llegan sin anuncio (liga wa.me, mensaje genérico): es_autoservicio.
       todosLosLeads = (await res.json()).filter(l => !/\((invitaciones|autoservicio)\)/i.test(String(l.anuncio_titulo || '')) && l.es_autoservicio !== true
         // 5-dic-2026 (Jorge): los leads del diplomado nuevo (16-ene-2027) van solo al CRM "Diplomado MKT e IA".
-        && !(typeof diplEsLeadNuevo === 'function' && diplEsLeadNuevo(l)));
+        && !(typeof diplEsLeadNuevo === 'function' && diplEsLeadNuevo(l))
+        // 8-dic-2026 (Jorge): los leads del anuncio del sistema para zapaterías van solo a su CRM.
+        && !(typeof czEsLead === 'function' && czEsLead(l)));
       // 16-nov-2026 (Jorge): los leads del anuncio del autoservicio van solo al CRM "Agente Autoservicio".
       renderLeads();
     } catch (err) {
@@ -3132,11 +3183,13 @@
     document.getElementById('invScreen').classList.remove('show');
     document.getElementById('autoScreen').classList.remove('show');
     document.getElementById('diplScreen').classList.remove('show');
+    document.getElementById('czScreen').classList.remove('show');
     document.getElementById('negocioScreen').classList.add('show');
     fitContarNuevos();
     if (window.invContarNuevos) window.invContarNuevos();
     if (window.autoContarNuevos) window.autoContarNuevos();
     if (window.diplContarNuevos) window.diplContarNuevos();
+    if (window.czContarNuevos) window.czContarNuevos();
     window.scrollTo(0, 0);
   }
   async function cerrarSesionGlobal() {
@@ -3146,6 +3199,7 @@
     document.getElementById('invScreen').classList.remove('show');
     document.getElementById('autoScreen').classList.remove('show');
     document.getElementById('diplScreen').classList.remove('show');
+    document.getElementById('czScreen').classList.remove('show');
     await checkSession();
   }
   document.getElementById('negLogout').addEventListener('click', cerrarSesionGlobal);
@@ -4014,6 +4068,261 @@
   });
   window.diplContarNuevos = diplContarNuevos;
   sb.auth.getSession().then(({ data }) => { if (data && data.session) diplContarNuevos(); });
+
+  /* ═══════════ CRM SISTEMA PARA ZAPATERÍAS (8-dic-2026) ═══════════
+     Datos: RPC cz_admin_crm() (solo admin): leads del anuncio 120250047427230133 (o que platicaron de zapatería/calzado)
+     y clientes (saas_tenants con cz_config.plan). Cobro: Stripe (automático) o transferencia (Registrar pago).
+     Alta del dueño: edge function "calzado" accion admin_crear_dueno (crea su acceso a /calzado y da la contraseña). */
+  function czEsLead(l) {
+    return ['120250047427230133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
+      || /zapater/i.test(String(l.producto_vendido || ''));
+  }
+  const CZ_URL_APP = 'https://incubadoradeempresas.com.mx/calzado';
+  let czDatos = { leads: [], clientes: [] };
+  let czTab = 'leads', czFiltro = 'todos';
+  const czDinero = n => '$' + Number(n || 0).toLocaleString('es-MX', { maximumFractionDigits: 0 });
+  const czFecha = f => f ? new Date(String(f).length <= 10 ? f + 'T12:00:00' : f).toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' }) : '—';
+  function czNombre(n) { const x = String(n || '').trim().split(' ')[0]; return x && /[a-záéíóúñ]{2,}/i.test(x) ? ' ' + x : ''; }
+  function czWa(tel, texto) { return `https://wa.me/${String(tel || '').replace(/\D/g, '')}?text=${encodeURIComponent(texto)}`; }
+
+  function czCategoria(l) {
+    if (l.tenant_id || l.pago_confirmado) return 'cliente';
+    if (['no_interesado', 'perdido'].includes(l.estado)) return 'nointeresa';
+    if (l.recibio_liga) return 'liga';
+    if (l.recibio_acceso) return 'acceso';
+    const c = categoriaReal(l);
+    return c === 'caliente' ? 'liga' : c;
+  }
+  const CZ_GRUPOS_LEADS = [['todos', 'Todos'], ['hoy', 'Escribieron hoy'], ['liga', '🔥 Recibieron liga de pago'], ['acceso', '👀 Vieron la cuenta de prueba'],
+    ['hablar', '🔔 Pidió hablar'], ['tibio', '🌤 Tibios'], ['nuevo', '🆕 Nuevos'], ['frio', '❄️ Fríos'], ['nointeresa', '🚫 No interesa'], ['cliente', '✅ Ya pagaron']];
+  const CZ_CAT = {
+    liga: { clase: 'est-caliente', corto: '🔥 Recibió liga de pago' }, acceso: { clase: 'est-tibio', corto: '👀 Vio la cuenta de prueba' },
+    hablar: { clase: 'est-hablar', corto: '🔔 Pidió hablar' }, tibio: { clase: 'est-tibio', corto: '🌤 Tibio' }, nuevo: { clase: 'est-nuevo', corto: '🆕 Nuevo' },
+    frio: { clase: 'est-frio', corto: '❄️ Frío' }, nointeresa: { clase: 'est-nointeresa', corto: '🚫 No interesa' }, cliente: { clase: 'est-cliente', corto: '✅ Ya pagó' }
+  };
+  function czEstadoCliente(c) {
+    if (c.suspendido) return 'susp';
+    if (c.gracia_hasta) return 'gracia';
+    if (!c.cobro_activo) return 'susp';
+    return 'activo';
+  }
+  function czPendientes(c) {
+    const p = [];
+    if (!Number(c.duenos)) p.push('acceso');
+    if (!Number(c.almacenes)) p.push('tiendas');
+    if (!Number(c.modelos)) p.push('inventario');
+    if (c.cz_plan === 'agente' && !c.whatsapp_conectado) p.push('whatsapp');
+    return p;
+  }
+  const CZ_GRUPOS_CLI = [['todos', 'Todos'], ['alta', '🛠 Falta dejarlo listo'], ['activo', '✅ Al corriente'], ['gracia', '⏳ Pago pendiente'], ['susp', '⛔ Suspendidos']];
+  function czEnGrupo(x, g) {
+    if (g === 'todos') return true;
+    if (czTab === 'clientes') return g === 'alta' ? czPendientes(x).length > 0 : czEstadoCliente(x) === g;
+    if (g === 'hoy') return invEsHoy(x.fecha_ultima_respuesta_cliente);
+    return czCategoria(x) === g;
+  }
+  function czElegirTab(t) {
+    czTab = t; czFiltro = 'todos';
+    document.getElementById('czTabLeads').classList.toggle('sel', t === 'leads');
+    document.getElementById('czTabClientes').classList.toggle('sel', t === 'clientes');
+  }
+  async function czCargar() {
+    const lista = document.getElementById('czLista');
+    lista.innerHTML = '<div class="loading-text">Cargando...</div>';
+    try { czDatos = await fitRpc('cz_admin_crm') || { leads: [], clientes: [] }; czPintar(); }
+    catch (err) { console.error(err); lista.innerHTML = '<div class="loading-text">No se pudieron cargar los datos de zapaterías.</div>'; }
+  }
+  async function czContarNuevos() {
+    try {
+      const d = await fitRpc('cz_admin_crm');
+      const hoy = (d.leads || []).filter(l => !l.es_prueba && invEsHoy(l.fecha_ultima_respuesta_cliente)).length;
+      const alta = (d.clientes || []).filter(c => czPendientes(c).length).length;
+      document.getElementById('negCalzNum').textContent = alta ? `${alta} por dar de alta` : (hoy ? `${hoy} hoy` : '');
+    } catch (e) { /* sin permiso */ }
+  }
+  function czPintar() {
+    const verPru = document.getElementById('czVerPruebas').checked;
+    const leads = (czDatos.leads || []).filter(l => verPru || !l.es_prueba);
+    const reales = (czDatos.leads || []).filter(l => !l.es_prueba);
+    const clientes = czDatos.clientes || [];
+    const activos = clientes.filter(c => czEstadoCliente(c) === 'activo');
+    const mrr = clientes.filter(c => czEstadoCliente(c) !== 'susp').reduce((a, c) => a + Number(c.cuota_mensual || 0), 0);
+    const porAlta = clientes.filter(c => czPendientes(c).length).length;
+    const ligas = reales.filter(l => czCategoria(l) === 'liga').length;
+    const conv = reales.length ? Math.round(clientes.length * 100 / reales.length) : 0;
+    document.getElementById('czKpis').innerHTML = `
+      <div class="fit-kpi cz-kpi"><div class="k">Clientes</div><div class="v">${clientes.length}</div><div class="dipl-kpi-sub">${activos.length} al corriente${porAlta ? ' · ' + porAlta + ' por dejar listos' : ''}</div></div>
+      <div class="fit-kpi cz-kpi"><div class="k">Ingreso mensual</div><div class="v">${czDinero(mrr)}</div><div class="dipl-kpi-sub">suma de mensualidades vigentes</div></div>
+      <div class="fit-kpi cz-kpi"><div class="k">Recibieron liga</div><div class="v">${ligas}</div><div class="dipl-kpi-sub">sin pagar todavía</div></div>
+      <div class="fit-kpi cz-kpi"><div class="k">Clientes / leads</div><div class="v">${clientes.length} / ${reales.length} · ${conv}%</div></div>`;
+    document.getElementById('czInfo').innerHTML = `💰 Sistema <b>$690</b>/mes por tienda · Con agente <b>$1,490</b>/mes (1 tienda) + <b>$490</b> por tienda extra + alta <b>$3,500</b> · Anual: paga 10, usa 12.<br>`
+      + `🤖 Karina manda la liga de Stripe al cierre y da la cuenta de prueba solo si la piden. Los seguimientos automáticos NO les llegan: escríbeles desde aquí.`;
+    document.getElementById('czTabLeads').textContent = `💬 Leads (${leads.length})`;
+    document.getElementById('czTabClientes').textContent = `👟 Clientes (${clientes.length})`;
+    const base = czTab === 'clientes' ? clientes : leads;
+    const grupos = czTab === 'clientes' ? CZ_GRUPOS_CLI : CZ_GRUPOS_LEADS;
+    if (!grupos.some(([k]) => k === czFiltro)) czFiltro = 'todos';
+    document.getElementById('czResumen').innerHTML = grupos.map(([k, t]) =>
+      `<button type="button" class="fit-chip ${czFiltro === k ? 'sel' : ''}" data-czg="${k}"><span class="n">${base.filter(x => czEnGrupo(x, k)).length}</span><span class="t">${t}</span></button>`).join('');
+    const q = document.getElementById('czBuscador').value.trim().toLowerCase();
+    const qNum = q.replace(/\D/g, '');
+    const lista = base.filter(x => czEnGrupo(x, czFiltro) && (!q
+      || String(x.nombre || x.nombre_negocio || '').toLowerCase().includes(q) || String(x.correo || '').toLowerCase().includes(q)
+      || (qNum.length >= 3 && String(x.telefono || x.telefono_dueno || '').includes(qNum))));
+    const cont = document.getElementById('czLista');
+    if (!lista.length) { cont.innerHTML = `<div class="loading-text">${czTab === 'clientes' ? 'Aún no hay clientes. Cuando alguien pague con la liga de Stripe aparece aquí solo; si te paga por transferencia, usa "Alta por transferencia" en su lead.' : 'Aún no hay leads en esta vista. En cuanto alguien escriba por el anuncio de zapaterías, aparece aquí solo.'}</div>`; return; }
+    cont.innerHTML = lista.map(x => czTab === 'clientes' ? czTarjetaCliente(x) : czTarjetaLead(x)).join('');
+  }
+  function czTarjetaLead(l) {
+    const quien = l.ultimo_rol === 'user' ? '👤 Cliente' : (l.ultimo_rol === 'seguimiento' ? '📤 Seguimiento' : '🤖 Karina');
+    const catId = czCategoria(l), cat = CZ_CAT[catId];
+    const datos = [`<b>${l.mensajes_cliente || 0}</b> mensajes del cliente`];
+    if (l.tiendas_dijo) datos.unshift(`🏬 Dijo <b>${escapeHtml(l.tiendas_dijo)}</b> tiendas`);
+    if (l.recibio_liga) datos.unshift('💳 Recibió liga de pago');
+    if (l.recibio_acceso) datos.push('👀 Recibió acceso de prueba');
+    if (!l.de_anuncio) datos.push('Llegó sin el anuncio');
+    const seguir = l.recibio_liga
+      ? `Hola${czNombre(l.nombre)}, soy Jorge de Incubadora. ¿Pudiste ver la liga del sistema para tu zapatería? Si prefieres pagar por transferencia o te quedó alguna duda, aquí te ayudo.`
+      : `Hola${czNombre(l.nombre)}, soy Jorge de Incubadora. Vi que te interesó el sistema para zapaterías (inventario por talla, caja, facturación y agente de WhatsApp). ¿Te paso un acceso de prueba para que lo veas por dentro?`;
+    return `<div class="fit-lead ${l.es_prueba ? 'prueba' : ''}">
+      <div class="fit-top">
+        <div><div class="fit-nom">${escapeHtml(l.nombre || 'Sin nombre')}${l.es_prueba ? ' · prueba' : ''}</div>
+        <div class="fit-tel">${escapeHtml(l.telefono || '')} · escribió ${invHace(l.ultimo_cliente || l.ultima_actividad)}</div></div>
+        <span class="fit-badge">${escapeHtml(ESTADOS_TEXTO[l.estado] || l.estado || '')}</span>
+      </div>
+      ${cat ? `<div class="est-chip ${cat.clase}" style="display:inline-block;margin:6px 0 2px;padding:3px 10px;font-size:12px">${escapeHtml(cat.corto)}</div>` : ''}
+      <div class="fit-datos">${datos.join(' · ')}</div>
+      ${l.ultimo_mensaje ? `<div class="fit-ultimo"><span class="q">${quien}</span>${escapeHtml(l.ultimo_mensaje)}</div>` : ''}
+      <select class="inv-estado-sel" data-czestado="${l.id}">${ESTADOS_PIPELINE.map(k => `<option value="${k}" ${l.estado === k ? 'selected' : ''}>${ESTADOS_TEXTO[k]}</option>`).join('')}</select>
+      <div class="fit-acciones">
+        <button type="button" data-czchat="${l.id}">💬 Conversación</button>
+        ${l.tenant_id ? '' : `<button type="button" data-czalta="${l.id}">💰 Alta por transferencia</button>`}
+        <a class="wa" href="${czWa(l.telefono, seguir)}" target="_blank" rel="noopener">📲 Seguimiento (2496)</a>
+      </div>
+    </div>`;
+  }
+  function czTarjetaCliente(c) {
+    const est = czEstadoCliente(c);
+    const estTxt = { activo: '✅ Al corriente', gracia: '⏳ Pago pendiente', susp: '⛔ Suspendido' }[est];
+    const stripe = !!c.stripe_subscription_id;
+    const pend = czPendientes(c);
+    const chk = (ok, t) => `<span class="${ok ? 'ok' : 'no'}">${ok ? '✔' : '✖'} ${t}</span>`;
+    const checks = [chk(Number(c.duenos) > 0, 'Acceso del dueño'), chk(Number(c.almacenes) > 0, `${c.almacenes || 0} tiendas/almacenes`),
+      chk(Number(c.modelos) > 0, `${c.modelos || 0} modelos · ${Number(c.pares || 0).toLocaleString('es-MX')} pares`)];
+    if (c.cz_plan === 'agente') checks.push(chk(!!c.whatsapp_conectado, 'WhatsApp conectado'));
+    checks.push(chk(!!c.fact_csd_ok, 'Facturación (CSD)'));
+    const pagos = (c.pagos || []).slice(0, 3).map(p => `${czDinero(p.monto)} · ${escapeHtml(p.metodo || '')} · ${czFecha(p.fecha)}`).join('<br>');
+    const msgPago = `Hola${czNombre(c.nombre_negocio)}, soy Jorge de Incubadora. Tu sistema para zapaterías tiene un pago pendiente${c.proximo_cobro ? ' desde el ' + czFecha(c.proximo_cobro) : ''}. ¿Te ayudo a regularizarlo para que no se pause?`;
+    return `<div class="fit-lead">
+      <div class="fit-top">
+        <div><div class="fit-nom">${escapeHtml(c.nombre_negocio || 'Zapatería')}</div>
+        <div class="fit-tel">${escapeHtml(c.telefono_dueno || '')}${c.correo ? ' · ' + escapeHtml(c.correo) : ''}</div></div>
+        <span class="cz-estado ${est}">${estTxt}</span>
+      </div>
+      <div class="inv-num"><div><b>${czDinero(c.cuota_mensual)}</b><span>${c.cz_plan === 'agente' ? 'con agente' : 'sistema'} / mes</span></div>
+        <div><b>${czFecha(c.proximo_cobro)}</b><span>${stripe ? 'próximo cobro (Stripe)' : 'vence (transferencia)'}</span></div>
+        <div><b>${czDinero(c.pagado_total)}</b><span>pagado en total</span></div></div>
+      <div class="cz-check">${checks.join('')}</div>
+      <div class="fit-datos">🧾 ${c.ventas_30d || 0} ventas en 30 días (${czDinero(c.vendido_30d)}) · última venta: ${c.ultima_venta ? invHace(c.ultima_venta) : 'ninguna'}${c.correo_acceso ? ' · entra con ' + escapeHtml(c.correo_acceso) : ''}</div>
+      ${pagos ? `<div class="dipl-pagos-lista">${pagos}</div>` : ''}
+      <div class="fit-acciones">
+        ${pend.includes('acceso') ? `<button type="button" data-czdueno="${c.id}">👤 Crear su acceso</button>` : ''}
+        ${stripe ? '' : `<button type="button" data-czpago="${c.id}">💰 Registrar pago</button>`}
+        <button type="button" data-czsusp="${c.id}" data-v="${c.suspendido ? '0' : '1'}">${c.suspendido ? '▶️ Reactivar' : '⛔ Suspender'}</button>
+        ${stripe && c.stripe_customer_id ? `<a class="wa" href="https://dashboard.stripe.com/customers/${encodeURIComponent(c.stripe_customer_id)}" target="_blank" rel="noopener">💳 Stripe</a>` : ''}
+        <a class="wa" href="${czWa(c.telefono_dueno, est === 'activo' ? `Hola${czNombre(c.nombre_negocio)}, soy Jorge de Incubadora. ¿Cómo vas con tu sistema para zapaterías? ¿Te ayudo con algo?` : msgPago)}" target="_blank" rel="noopener">📲 Escribirle</a>
+      </div>
+    </div>`;
+  }
+  async function czEdge(body) {
+    const { data } = await sb.auth.getSession();
+    const r = await fetch(`${SUPABASE_URL}/functions/v1/calzado`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (data.session ? data.session.access_token : '') }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  }
+  async function czCrearDueno(c) {
+    const correo = prompt(`Correo con el que va a entrar ${c.nombre_negocio || ''} a su sistema:`, c.correo || '');
+    if (correo === null) return;
+    try {
+      const r = await czEdge({ accion: 'admin_crear_dueno', tenant_id: c.id, correo: correo.trim() });
+      const msg = `¡Hola${czNombre(c.nombre_negocio)}! Soy Jorge de Incubadora. Ya quedó tu sistema para zapaterías 👟\n\nEntra aquí: ${CZ_URL_APP}\nCorreo: ${r.correo}\nContraseña: ${r.password}\n\nPrimero da de alta tus tiendas o almacenes en Ajustes, y si me mandas tu inventario en Excel (modelo, color, almacén, talla y pares) te lo cargo yo.`;
+      if (confirm(`Listo. Acceso creado:\n\nCorreo: ${r.correo}\nContraseña: ${r.password}\n\n¿Abrir WhatsApp para mandárselo?`)) window.open(czWa(c.telefono_dueno, msg), '_blank');
+      await czCargar();
+    } catch (err) {
+      const t = String(err.message || err);
+      alert(t.includes('correo_ya_registrado') ? 'Ese correo ya tiene cuenta. Usa otro.' : t.includes('correo_invalido') ? 'El correo no es válido.' : t.includes('sin_permiso') ? 'Tu usuario no es administrador.' : 'No se pudo crear el acceso: ' + t);
+    }
+  }
+  async function czAltaManual(l) {
+    const negocio = prompt('Nombre del negocio:', l.nombre || ''); if (negocio === null) return;
+    const correo = prompt('Correo del dueño (para su acceso; puede ir vacío):', ''); if (correo === null) return;
+    const plan = (prompt('Plan: escribe 1 = Sistema ($690 por tienda) o 2 = Sistema + agente ($1,490 + $490 por tienda extra)', '2') || '').trim() === '1' ? 'sistema' : 'agente';
+    const tiendas = Math.max(1, parseInt(prompt('¿Cuántas tiendas paga?', l.tiendas_dijo || '1'), 10) || 1);
+    const meses = (prompt('¿Pagó 1 mes o el año? Escribe 1 o 12', '1') || '1').trim() === '12' ? 12 : 1;
+    const cuota = plan === 'agente' ? 1490 + 490 * (tiendas - 1) : 690 * tiendas;
+    const sugerido = (meses === 12 ? cuota * 10 : cuota) + (plan === 'agente' ? 3500 : 0);
+    const txt = prompt(`Monto que pagó (sin comas). Sugerido: ${czDinero(sugerido)}${plan === 'agente' ? ' (incluye alta de $3,500)' : ''}${meses === 12 ? ' — anual: 10 meses' : ''}`, String(sugerido));
+    if (txt === null) return;
+    const monto = Number(String(txt).replace(/[^\d.]/g, ''));
+    if (!confirm(`¿Dar de alta ${negocio} (${plan === 'agente' ? 'con agente' : 'sistema'}, ${tiendas} tienda(s), ${meses} mes(es)) con ${czDinero(monto)}?\nQueda como cliente, el lead se cierra y se crea su espacio en el sistema.`)) return;
+    try {
+      await fitRpc('cz_admin_alta_manual', { p_lead: l.id, p_negocio: negocio, p_correo: correo, p_plan: plan, p_tiendas: tiendas, p_monto: monto, p_meses: meses });
+      czElegirTab('clientes'); await czCargar();
+      alert('Listo. Ahora en Clientes toca "Crear su acceso" para mandarle su usuario y contraseña.');
+    } catch (err) { console.error(err); alert('No se pudo dar de alta: ' + (err.message || err)); }
+  }
+  async function czRegistrarPago(c) {
+    const meses = (prompt('¿Cuántos meses paga? (1 o 12)', '1') || '1').trim() === '12' ? 12 : 1;
+    const sug = meses === 12 ? Number(c.cuota_mensual || 0) * 10 : Number(c.cuota_mensual || 0);
+    const txt = prompt('Monto que pagó (sin comas):', String(sug)); if (txt === null) return;
+    const monto = Number(String(txt).replace(/[^\d.]/g, ''));
+    if (!monto) { alert('Monto inválido.'); return; }
+    try { const r = await fitRpc('cz_admin_registrar_pago', { p_tenant: c.id, p_monto: monto, p_meses: meses }); alert('Pago registrado. Vence: ' + czFecha(r && r.proximo_cobro)); await czCargar(); }
+    catch (err) { alert('No se pudo registrar: ' + (err.message || err)); }
+  }
+  document.getElementById('negCalz').addEventListener('click', () => {
+    document.getElementById('negocioScreen').classList.remove('show');
+    document.getElementById('czScreen').classList.add('show');
+    window.scrollTo(0, 0);
+    czCargar();
+  });
+  const czVisible = () => document.getElementById('czScreen').classList.contains('show') && document.visibilityState === 'visible';
+  setInterval(() => { if (czVisible() && !document.getElementById('czBuscador').value) fitRpc('cz_admin_crm').then(d => { if (d) { czDatos = d; czPintar(); } }).catch(() => {}); }, 60000);
+  document.getElementById('czTabLeads').addEventListener('click', () => { czElegirTab('leads'); czPintar(); });
+  document.getElementById('czTabClientes').addEventListener('click', () => { czElegirTab('clientes'); czPintar(); });
+  document.getElementById('czResumen').addEventListener('click', e => { const b = e.target.closest('[data-czg]'); if (!b) return; czFiltro = b.dataset.czg; czPintar(); });
+  document.getElementById('czBuscador').addEventListener('input', czPintar);
+  document.getElementById('czVerPruebas').addEventListener('change', czPintar);
+  document.getElementById('czLista').addEventListener('click', async e => {
+    const lead = id => (czDatos.leads || []).find(x => x.id === id);
+    const cli = id => (czDatos.clientes || []).find(x => x.id === id);
+    const a = e.target.closest('[data-czchat]'); if (a) { const l = lead(a.dataset.czchat); if (l) abrirConversacion(l); return; }
+    const b = e.target.closest('[data-czalta]'); if (b) { const l = lead(b.dataset.czalta); if (l) czAltaManual(l); return; }
+    const d = e.target.closest('[data-czdueno]'); if (d) { const c = cli(d.dataset.czdueno); if (c) czCrearDueno(c); return; }
+    const p = e.target.closest('[data-czpago]'); if (p) { const c = cli(p.dataset.czpago); if (c) czRegistrarPago(c); return; }
+    const s = e.target.closest('[data-czsusp]');
+    if (s) {
+      const c = cli(s.dataset.czsusp); if (!c) return;
+      const susp = s.dataset.v === '1';
+      if (!confirm(susp ? `¿Suspender a ${c.nombre_negocio}? Su sistema queda en solo consulta y su agente se apaga. No se borra nada.` : `¿Reactivar a ${c.nombre_negocio}?`)) return;
+      try { await fitRpc('cz_admin_suspender', { p_tenant: c.id, p_suspender: susp }); await czCargar(); } catch (err) { alert('No se pudo: ' + (err.message || err)); }
+    }
+  });
+  document.getElementById('czLista').addEventListener('change', async e => {
+    const s = e.target.closest('[data-czestado]'); if (!s) return;
+    const l = (czDatos.leads || []).find(x => x.id === s.dataset.czestado); if (!l) return;
+    const nuevo = s.value; if (!ESTADOS_PIPELINE.includes(nuevo)) return;
+    const patch = { estado: nuevo };
+    if (['cerrado', 'no_interesado', 'perdido'].includes(nuevo)) patch.seguimiento_pausado = true;
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/leads_whatsapp?id=eq.${l.id}`, { method: 'PATCH', headers: { ...(await authHeaders()), 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(patch) });
+      if (!res.ok) throw new Error(await res.text());
+      Object.assign(l, patch); czPintar();
+    } catch (err) { console.error(err); s.value = l.estado; alert('No se pudo cambiar el estado.'); }
+  });
+  window.czContarNuevos = czContarNuevos;
+  sb.auth.getSession().then(({ data }) => { if (data && data.session) czContarNuevos(); });
 </script>
 
 </body>
