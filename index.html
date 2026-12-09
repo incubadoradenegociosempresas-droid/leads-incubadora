@@ -4074,7 +4074,7 @@
      y clientes (saas_tenants con cz_config.plan). Cobro: Stripe (automático) o transferencia (Registrar pago).
      Alta del dueño: edge function "calzado" accion admin_crear_dueno (crea su acceso a /calzado y da la contraseña). */
   function czEsLead(l) {
-    return ['120250047427230133', '120250047852910133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
+    return ['120250047427230133', '120250047852910133', '120250050498090133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
       || /zapater/i.test(String(l.producto_vendido || '')) || /zapater/i.test(String(l.servicio_interes || ''));
   }
   const CZ_URL_APP = 'https://incubadoradeempresas.com.mx/calzado';
