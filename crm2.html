@@ -122,6 +122,12 @@ const estadoVer = (l) => (l.estado === "respondio" && (extra[l.id]?.n_user ?? 2)
 
 let leads = [], costos = {}, tc = 18.5, servicioActual = "mejora"; // 1-dic: Jorge usa este CRM para las mejoras de Karina; abre ahí
 
+// 9-dic-2026: mismo criterio que czEsLead del CRM principal (index.html) y cz_es_lead de Supabase.
+function czEsLead(l) {
+  return ['120250047427230133', '120250047852910133', '120250050498090133', '120250050536130133', '120250058967970133'].includes(String(l.anuncio_id || '')) || /(zapat|calzad)/i.test(String(l.anuncio_titulo || ''))
+    || /zapater/i.test(String(l.producto_vendido || '')) || /zapater/i.test(String(l.servicio_interes || ''));
+}
+
 function servicioDe(l) {
   const s = String(l.servicio_interes || "").toLowerCase();
   for (const [k] of SERVICIOS) if (s === k) return k;
@@ -152,7 +158,7 @@ $("buscar").oninput = pintar; $("fEstado").onchange = pintar;
 async function cargar() {
   $("lista").innerHTML = '<div class="vacio">Cargando…</div>';
   const desde = new Date(Date.now() - 90 * 86400000).toISOString();
-  const campos = "id,nombre,telefono,estado,pipeline,pipeline_manual,servicio_interes,notas_crm,anuncio_titulo,es_autoservicio,fecha_registro,fecha_ultima_respuesta_cliente,fecha_ultimo_contacto,seguimiento_pausado,seguimientos_enviados,pago_confirmado,monto_pagado,producto_vendido,ultima_respuesta";
+  const campos = "id,nombre,telefono,estado,pipeline,pipeline_manual,servicio_interes,notas_crm,anuncio_id,anuncio_titulo,es_autoservicio,fecha_registro,fecha_ultima_respuesta_cliente,fecha_ultimo_contacto,seguimiento_pausado,seguimientos_enviados,pago_confirmado,monto_pagado,producto_vendido,ultima_respuesta";
   sb.rpc("crm2_mejora_estado").then(({ data }) => { if (data) { estadoMejora = data; if (servicioActual === "mejora") pintarMejora(); } });
   sb.rpc("crm2_mejora_datos", { p_dias: 14 }).then(({ data, error }) => {
     mejora = error ? { error: error.message, reportes: [], aprendizajes: [], diagnostico: [] } : data;
@@ -166,7 +172,8 @@ async function cargar() {
   ]);
   extra = {}; (r4.data || []).forEach((x) => extra[x.lead_id] = x);
   if (r1.error) { $("lista").innerHTML = `<div class="aviso err">${esc(r1.error.message)}</div>`; return; }
-  leads = r1.data.map((l) => ({ ...l, _serv: servicioDe(l) }));
+  // 9-dic-2026 (Jorge): los leads del sistema de tallas y colores (zapatería) van solo a su CRM; aquí no salen.
+  leads = r1.data.filter((l) => !czEsLead(l)).map((l) => ({ ...l, _serv: servicioDe(l) }));
   costos = {}; (r2.data || []).forEach((c) => costos[c.lead_id] = c);
   (r3.data || []).forEach((c) => { if (c.clave === "tipo_cambio_mxn") tc = Number(c.valor); });
   pintarTabs(); pintar();
